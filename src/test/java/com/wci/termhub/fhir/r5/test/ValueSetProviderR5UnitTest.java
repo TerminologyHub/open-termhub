@@ -311,14 +311,14 @@ public class ValueSetProviderR5UnitTest extends AbstractFhirR5ServerTest {
         .forEach(m -> LOGGER.info("  Member: code={}, terminology={}, publisher={}, name={}",
             m.getCode(), m.getTerminology(), m.getPublisher(), m.getName()));
 
-    // Check for SNOMED CT member - terminology might be SNOMEDCT or fallback to
-    // title prefix
+    // Check for SNOMED CT member - codes must exist in the sandbox CodeSystem
+    // (unknown codes are skipped when the CS is indexed).
     final boolean hasSnomedMember = members.getItems().stream()
-        .anyMatch(m -> "105724001".equals(m.getCode())
+        .anyMatch(m -> "385487005".equals(m.getCode())
             && (m.getTerminology() != null && (m.getTerminology().equals("SNOMEDCT")
                 || m.getTerminology().equals("SNOMEDCT_US")
                 || m.getTerminology().equals("SNOMEDCT_HL7_COMBINED_TEST"))));
-    assertTrue(hasSnomedMember, "Should have SNOMED CT member with code 105724001");
+    assertTrue(hasSnomedMember, "Should have SNOMED CT member with code 385487005");
 
     // Check for HL7 RoleCode member - will have fallback terminology if not in
     // DB

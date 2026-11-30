@@ -89,12 +89,11 @@ public final class CodeSystemMetadataLookupUtility {
     final String publisher = terminology.getPublisher();
     final String version = terminology.getVersion();
 
+    // escapeKeywordField omits null/blank fields — "version:" alone is invalid Lucene
     final String terminologyClause =
-        "terminology:" + StringUtility.escapeQuery(terminologyAbbr);
-    final String publisherClause =
-        "publisher:" + StringUtility.escapeQuery(publisher);
-    final String versionClause =
-        "version:" + StringUtility.escapeQuery(version);
+        StringUtility.escapeKeywordField("terminology", terminologyAbbr);
+    final String publisherClause = StringUtility.escapeKeywordField("publisher", publisher);
+    final String versionClause = StringUtility.escapeKeywordField("version", version);
 
     final String relationshipAdditionalType =
         "(model:relationship AND field:additionalType)";

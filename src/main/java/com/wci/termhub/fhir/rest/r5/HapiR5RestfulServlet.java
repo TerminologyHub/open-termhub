@@ -88,6 +88,7 @@ public class HapiR5RestfulServlet extends RestfulServer {
 
     // Register interceptors
     registerInterceptor(new TermhubOpenApiInterceptorR5());
+    registerInterceptor(applicationContext.getBean(TxResourceInterceptorR5.class));
 
     final ResponseHighlighterInterceptor responseHighlighterInterceptor =
         new TermhubResponseHighlighterInterceptorR5();

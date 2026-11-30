@@ -64,7 +64,8 @@ public class FHIRTerminologyCapabilitiesR4 extends TerminologyCapabilities
    */
   public FHIRTerminologyCapabilitiesR4 withDefaults(final HttpServletRequest request,
     final RequestDetails requestDetails) {
-    setName("Open Termhub R4 Terminology Capabilities");
+    // name is a FHIR token (ecosystem $token$); title may contain spaces
+    setName("OpenTermhubR4");
     setStatus(Enumerations.PublicationStatus.ACTIVE);
     setTitle("Open Termhub R4 Terminology Capability Statement");
     // Canonical url reflects the currently deployed server base
@@ -127,7 +128,7 @@ public class FHIRTerminologyCapabilitiesR4 extends TerminologyCapabilities
 
     final TerminologyCapabilitiesExpansionComponent expansion =
         new TerminologyCapabilitiesExpansionComponent();
-    expansion.setHierarchical(false);
+    expansion.setHierarchical(true);
     expansion.setPaging(true);
     expansion.setTextFilter(
         "Matching is word-prefix, any-order across all designations and the code itself.\n"
@@ -149,7 +150,9 @@ public class FHIRTerminologyCapabilitiesR4 extends TerminologyCapabilities
     parameters.put("includeDesignations", null);
     parameters.put("includeDefinition", null);
     parameters.put("system-version", null);
+    parameters.put("check-system-version", null);
     parameters.put("force-system-version", null);
+    parameters.put("default-valueset-version", null);
     parameters.put("property", "Pre-adopted from R4.");
     parameters.put("useSupplement", "Pre-adopted from R4.");
     parameters.put("displayLanguage", null);

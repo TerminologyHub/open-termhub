@@ -81,6 +81,18 @@ public class AdHocValueSetR5UnitTest extends AbstractFhirR5ServerTest {
   private static IParser parser;
 
   /**
+   * Always reload this class's own index; a prior class may have left setupOnce=true.
+   *
+   * @throws Exception the exception
+   */
+  @BeforeAll
+  @Override
+  public void setupData() throws Exception {
+    setSetupOnce(false);
+    super.setupData();
+  }
+
+  /**
    * Sets the up once.
    *
    * @throws Exception the exception

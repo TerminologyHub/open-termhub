@@ -37,6 +37,7 @@ import org.hl7.fhir.r4.model.Coding;
 import org.hl7.fhir.r4.model.ConceptMap;
 import org.hl7.fhir.r4.model.ContactDetail;
 import org.hl7.fhir.r4.model.ContactPoint;
+import org.hl7.fhir.r4.model.CanonicalType;
 import org.hl7.fhir.r4.model.DateTimeType;
 import org.hl7.fhir.r4.model.Enumerations;
 import org.hl7.fhir.r4.model.Enumerations.PublicationStatus;
@@ -484,6 +485,35 @@ public final class FhirUtilityR4 {
   }
 
   /**
+   * Require exactly one of four parameters.
+   *
+   * @param param1Name the param 1 name
+   * @param param1 the param 1
+   * @param param2Name the param 2 name
+   * @param param2 the param 2
+   * @param param3Name the param 3 name
+   * @param param3 the param 3
+   * @param param4Name the param 4 name
+   * @param param4 the param 4
+   */
+  public static void requireExactlyOneOf(final String param1Name, final Object param1,
+    final String param2Name, final Object param2, final String param3Name, final Object param3,
+    final String param4Name, final Object param4) {
+    if (param1 == null && param2 == null && param3 == null && param4 == null) {
+      throw exception(
+          format("One of '%s' or '%s' or '%s' or '%s' parameters must be supplied.", param1Name,
+              param2Name, param3Name, param4Name),
+          OperationOutcome.IssueType.INVARIANT, HttpServletResponse.SC_BAD_REQUEST);
+    }
+    mutuallyExclusive(param1Name, param1, param2Name, param2);
+    mutuallyExclusive(param1Name, param1, param3Name, param3);
+    mutuallyExclusive(param1Name, param1, param4Name, param4);
+    mutuallyExclusive(param2Name, param2, param3Name, param3);
+    mutuallyExclusive(param2Name, param2, param4Name, param4);
+    mutuallyExclusive(param3Name, param3, param4Name, param4);
+  }
+
+  /**
    * Mutually required.
    *
    * @param param1Name the param 1 name
@@ -588,6 +618,56 @@ public final class FhirUtilityR4 {
     component.setDetails(new CodeableConcept().setText(message));
     outcome.addIssue(component);
     return new FHIRServerResponseException(theStatusCode, message, outcome, e);
+  }
+
+  /**
+   * OperationOutcome with ecosystem {@code tx-issue-type} coding on details.
+   *
+   * @param message diagnostics/text
+   * @param issueType FHIR issue code
+   * @param txIssueCode tx-issue-type code
+   * @param theStatusCode HTTP status
+   * @param expression optional FHIRPath expression (e.g. codeA)
+   * @return exception
+   */
+  public static FHIRServerResponseException txIssue(final String message,
+    final OperationOutcome.IssueType issueType, final String txIssueCode, final int theStatusCode,
+    final String expression) {
+    return txIssue(message, issueType, txIssueCode, theStatusCode, expression, expression);
+  }
+
+  /**
+   * OperationOutcome with ecosystem {@code tx-issue-type} coding on details.
+   *
+   * @param message diagnostics/text
+   * @param issueType FHIR issue code
+   * @param txIssueCode tx-issue-type code
+   * @param theStatusCode HTTP status
+   * @param expression optional FHIRPath expression
+   * @param location optional location string
+   * @return exception
+   */
+  public static FHIRServerResponseException txIssue(final String message,
+    final OperationOutcome.IssueType issueType, final String txIssueCode, final int theStatusCode,
+    final String expression, final String location) {
+    final OperationOutcome outcome = new OperationOutcome();
+    final OperationOutcome.OperationOutcomeIssueComponent component =
+        new OperationOutcome.OperationOutcomeIssueComponent();
+    component.setSeverity(OperationOutcome.IssueSeverity.ERROR);
+    component.setCode(issueType);
+    final CodeableConcept details = new CodeableConcept();
+    details.addCoding().setSystem("http://hl7.org/fhir/tools/CodeSystem/tx-issue-type")
+        .setCode(txIssueCode);
+    details.setText(message);
+    component.setDetails(details);
+    if (expression != null && !expression.isEmpty()) {
+      component.addExpression(expression);
+    }
+    if (location != null && !location.isEmpty()) {
+      component.addLocation(location);
+    }
+    outcome.addIssue(component);
+    return new FHIRServerResponseException(theStatusCode, message, outcome, null);
   }
 
   /**
@@ -745,83 +825,118 @@ public final class FhirUtilityR4 {
     // Always include these fields
     parameters.addParameter(new Parameters.ParametersParameterComponent().setName("code")
         .setValue(new CodeType(concept.getCode())));
-    parameters.addParameter("system", codeSystem.getUrl());
+    parameters.addParameter(new Parameters.ParametersParameterComponent().setName("system")
+        .setValue(new UriType(codeSystem.getUrl())));
     parameters.addParameter("name", codeSystem.getTitle());
     parameters.addParameter("version", codeSystem.getVersion());
     parameters.addParameter("display", concept.getName());
 
     if (!isLoinc) {
-      if (properties == null || properties.contains("sufficientlyDefined")) {
+      // Only when explicitly requested — not part of default $lookup / property=* output
+      if (properties != null && properties.contains("sufficientlyDefined")) {
         parameters.addParameter(new Parameters.ParametersParameterComponent()
             .setName("sufficientlyDefined").setValue(new BooleanType(concept.getDefined())));
       }
-      parameters.addParameter(new Parameters.ParametersParameterComponent().setName("active")
-          .setValue(new BooleanType(concept.getActive())));
+      // active only when explicitly requested (not default / property=*)
+      if (properties != null && properties.contains("active")) {
+        parameters.addParameter(new Parameters.ParametersParameterComponent().setName("active")
+            .setValue(new BooleanType(concept.getActive())));
+      }
     } else {
       parameters.addParameter(new Parameters.ParametersParameterComponent().setName("status")
           .setValue(new CodeType(Boolean.TRUE.equals(concept.getActive()) ? "active" : "retired")));
     }
 
+    final boolean notSelectable =
+        Boolean.parseBoolean(concept.getAttributes().get("notSelectable"));
+    // toR4(Terminology) may omit concept-properties#* until metadata is attached; also check
+    // attribute flags stamped at load (fhirNotSelectablePropertyCode / fhirPropType:*)
+    final boolean csDeclaresNotSelectable = declaresNotSelectableProperty(codeSystem);
+    // abstract when true, explicitly requested, or CS declares notSelectable
+    if (notSelectable || (properties != null && properties.contains("abstract"))
+        || (properties == null && csDeclaresNotSelectable)) {
+      parameters.addParameter(new Parameters.ParametersParameterComponent().setName("abstract")
+          .setValue(new BooleanType(notSelectable)));
+    }
+
     final List<ConceptRef> distinctHierarchicalParents =
         FhirUtility.distinctHierarchicalParents(relationships);
 
-    // Definitions
+    // Definitions (lookup returns definition as a top-level string parameter)
     if (properties == null || properties.contains("definition")) {
       for (final Definition def : concept.getDefinitions()) {
-        parameters.addParameter(createProperty("definition", def.getDefinition(), false));
+        parameters.addParameter(new Parameters.ParametersParameterComponent()
+            .setName("definition").setValue(new StringType(def.getDefinition())));
       }
     }
 
-    // Designations
+    // Preferred display as designation first (ecosystem fixtures list base before supplements)
+    if (properties == null && concept.getName() != null && !concept.getName().isEmpty()) {
+      final Parameters.ParametersParameterComponent preferred =
+          new Parameters.ParametersParameterComponent().setName("designation");
+      preferred.addPart().setName("language").setValue(new CodeType("en"));
+      final String preferredSource = concept.getAttributes() == null ? null
+          : concept.getAttributes().get("supplementSource");
+      if (preferredSource != null && !preferredSource.isEmpty()) {
+        preferred.addPart().setName("source").setValue(new CanonicalType(preferredSource));
+      }
+      final Coding preferredUse = new Coding();
+      preferredUse.setSystem("http://terminology.hl7.org/CodeSystem/hl7TermMaintInfra");
+      preferredUse.setCode("preferredForLanguage");
+      preferredUse.setDisplay("Preferred For Language");
+      preferred.addPart().setName("use").setValue(preferredUse);
+      preferred.addPart().setName("value").setValue(new StringType(concept.getName()));
+      parameters.addParameter(preferred);
+    }
+
+    // Designations (after preferred so base display precedes supplement synonyms)
     for (final Term term : concept.getTerms()) {
 
       final String lang = term.computeSingleLanguage();
-      if (properties != null && !properties.contains("lang." + lang)) {
+      if (properties != null && lang != null && !properties.contains("lang." + lang)) {
         continue;
       }
       final Parameters.ParametersParameterComponent designation =
           new Parameters.ParametersParameterComponent().setName("designation");
-      // Language
-      designation.addPart().setName("language")
-          .setValue(new CodeType(term.computeSingleLanguage()));
-      // Term Type
-      final Coding coding = new Coding();
-      coding.setCode(term.getType());
-
-      // Use stored system and display from term attributes if available
-      final String useSystem = term.getAttributes().get("designationUseSystem");
-      if (useSystem != null) {
-        coding.setSystem(useSystem);
+      final String supplementSource = term.getAttributes() == null ? null
+          : term.getAttributes().get("supplementSource");
+      // Language only when present (fixture designations often omit language); supplement
+      // designations without a language default to the CodeSystem language or "en"
+      if (lang != null && !lang.isEmpty()) {
+        designation.addPart().setName("language").setValue(new CodeType(lang));
+      } else if (supplementSource != null && !supplementSource.isEmpty()) {
+        designation.addPart().setName("language").setValue(new CodeType(
+            codeSystem != null && codeSystem.hasLanguage() ? codeSystem.getLanguage() : "en"));
       }
-
-      if (isLoinc) {
-        coding.setDisplay(term.getType());
-      } else {
-        final String useDisplay = term.getAttributes().get("designationUseDisplay");
-        if (useDisplay != null) {
+      if (supplementSource != null && !supplementSource.isEmpty()) {
+        designation.addPart().setName("source")
+            .setValue(new CanonicalType(supplementSource));
+      }
+      final String useSystem = term.getAttributes() == null ? null
+          : term.getAttributes().get("designationUseSystem");
+      final String useDisplay = term.getAttributes() == null ? null
+          : term.getAttributes().get("designationUseDisplay");
+      final boolean hasUse = useSystem != null || useDisplay != null
+          || (term.getType() != null && !"PT".equals(term.getType())
+              && !"synonym".equals(term.getType()) && displayMap.containsKey(term.getType()))
+          || isLoinc;
+      if (hasUse) {
+        final Coding coding = new Coding();
+        coding.setCode(term.getType());
+        if (useSystem != null) {
+          coding.setSystem(useSystem);
+        }
+        if (isLoinc) {
+          coding.setDisplay(term.getType());
+        } else if (useDisplay != null) {
           coding.setDisplay(useDisplay);
         } else if (displayMap.containsKey(term.getType())) {
           coding.setDisplay(displayMap.get(term.getType()));
         }
+        designation.addPart().setName("use").setValue(coding);
       }
-
-      designation.addPart().setName("use").setValue(coding);
       designation.addPart().setName("value").setValue(new StringType(term.getName()));
       parameters.addParameter(designation);
-      // for (String preferredLangRefset :
-      // description.getPreferredLangRefsets()) {
-      // Parameters.ParametersParameterComponent preferredDesignation =
-      // new Parameters.ParametersParameterComponent().setName("designation");
-      // preferredDesignation.addPart().setName("language").setValue(new
-      // CodeType(
-      // getLangAndRefsetCode(description.getLang(), preferredLangRefset)));
-      // preferredDesignation.addPart().setName("use")
-      // .setValue(PREFERED_FOR_LANGUAGE_CODING);
-      // preferredDesignation.addPart().setName("value")
-      // .setValue(new StringType(description.getTerm()));
-      // parameters.addParameter(preferredDesignation);
-      // }
-
     }
 
     if (isLoinc && !concept.getFhirPropertyCodings().isEmpty()) {
@@ -859,6 +974,27 @@ public final class FhirUtilityR4 {
 
       final String value = concept.getAttributes().get(key);
       if (value == null) {
+        continue;
+      }
+
+      // Internal bookkeeping keys are not FHIR concept properties
+      if ("originalId".equals(key) || "conceptId".equals(key) || key.endsWith("_display")
+          || "notSelectable".equals(key) || "supplementSource".equals(key)
+          || key.startsWith("fhir") || key.startsWith("_")) {
+        continue;
+      }
+      // Extension-backed order: only when explicitly requested (not default *)
+      if ("order".equals(key)) {
+        if (properties != null && properties.contains(key)) {
+          parameters.addParameter(createProperty(key, value, false));
+        }
+        continue;
+      }
+      // status: emit for property=* (null) or when explicitly requested
+      if ("status".equals(key) && !isLoinc) {
+        if (properties == null || properties.contains(key)) {
+          parameters.addParameter(createProperty(key, value, true));
+        }
         continue;
       }
 
@@ -928,7 +1064,8 @@ public final class FhirUtilityR4 {
         coding.setSystem(codeSystem.getUrl());
         coding.setDisplay(displayMap.get(value));
         parameters.addParameter(createProperty(key, coding, false));
-      } else if (LoincConceptPropertyHelper.isStatusValueCodeProperty(key)) {
+      } else if (LoincConceptPropertyHelper.isStatusValueCodeProperty(key)
+          || (value.length() <= 64 && !value.contains(" "))) {
         parameters.addParameter(createProperty(key, value, true));
       } else {
         parameters.addParameter(createProperty(key, value, false));
@@ -945,28 +1082,61 @@ public final class FhirUtilityR4 {
       }
     }
 
-    // Parents/Children
+    // Standard lookup properties when returning all / requested
+    if (properties == null || properties.contains("inactive")) {
+      parameters.addParameter(
+          createProperty("inactive", Boolean.FALSE.equals(concept.getActive()), false));
+    }
+    // notSelectable: true always; false when requested or CS declares the property
+    if (notSelectable || (properties != null && properties.contains("notSelectable"))
+        || (properties == null && csDeclaresNotSelectable)) {
+      parameters.addParameter(createProperty("notSelectable", notSelectable, false));
+    }
+
+    // Parents/Children — prefer relationship index; fall back to concept nest links
+    final List<ConceptRef> parentRefs = !distinctHierarchicalParents.isEmpty()
+        ? distinctHierarchicalParents
+        : (concept.getParents() == null ? List.of() : concept.getParents());
+    final List<ConceptRef> childRefs;
+    if (children != null && !children.isEmpty()) {
+      childRefs = children;
+    } else {
+      childRefs = concept.getChildren() == null ? List.of() : concept.getChildren();
+    }
     if (properties == null || properties.contains("parent")) {
-      for (final ConceptRef parent : distinctHierarchicalParents) {
-        final Coding coding = new Coding();
-        coding.setCode(parent.getCode());
-        coding.setSystem(codeSystem.getUrl());
-        coding.setDisplay(parent.getName());
-        parameters.addParameter(createProperty("parent", coding, false));
+      for (final ConceptRef parent : parentRefs) {
+        parameters.addParameter(
+            createHierarchicalProperty("parent", parent.getCode(), parent.getName()));
       }
     }
     if (properties == null || properties.contains("child")) {
-      final List<ConceptRef> childRefs = children == null ? List.of() : children;
       for (final ConceptRef child : childRefs) {
-        final Coding coding = new Coding();
-        coding.setCode(child.getCode());
-        coding.setSystem(codeSystem.getUrl());
-        coding.setDisplay(child.getName());
-        parameters.addParameter(createProperty("child", coding, false));
+        parameters
+            .addParameter(createHierarchicalProperty("child", child.getCode(), child.getName()));
       }
     }
 
     return parameters;
+  }
+
+  /**
+   * Lookup property for parent/child: code + valueCode + optional description.
+   *
+   * @param propertyName parent or child
+   * @param code the related code
+   * @param display the related display
+   * @return property parameter
+   */
+  private static Parameters.ParametersParameterComponent createHierarchicalProperty(
+    final String propertyName, final String code, final String display) {
+    final Parameters.ParametersParameterComponent property =
+        new Parameters.ParametersParameterComponent().setName("property");
+    property.addPart().setName("code").setValue(new CodeType(propertyName));
+    if (display != null && !display.isEmpty()) {
+      property.addPart().setName("description").setValue(new StringType(display));
+    }
+    property.addPart().setName("value").setValue(new CodeType(code));
+    return property;
   }
 
   /**
@@ -1019,36 +1189,249 @@ public final class FhirUtilityR4 {
    */
   public static Parameters toR4ValidateCode(final CodeSystem codeSystem, final Concept concept,
     final String display) throws Exception {
+    return toR4ValidateCode(codeSystem, concept, display, true);
+  }
 
-    // result 1..1 boolean
-    // message 0..1 string
-    // display 0..1 string
-    // code 0..1 code
-    // system 0..1 uri
-    // version 0..1 string
+  /**
+   * Builds CodeSystem $validate-code Parameters with designation-aware display matching.
+   *
+   * @param codeSystem the code system
+   * @param concept the concept (null if unknown code)
+   * @param display provided display (may be null)
+   * @param lenientDisplay when true, withdrawn/deprecated designation displays warn but result=true
+   * @return the parameters
+   */
+  public static Parameters toR4ValidateCode(final CodeSystem codeSystem, final Concept concept,
+    final String display, final boolean lenientDisplay) {
+    return toR4ValidateCode(codeSystem, concept, display, lenientDisplay, null);
+  }
+
+  /**
+   * Builds CodeSystem $validate-code Parameters with designation-aware display matching.
+   *
+   * @param codeSystem the code system
+   * @param concept the concept (null if unknown code)
+   * @param display provided display (may be null)
+   * @param lenientDisplay when true, withdrawn/deprecated designation displays warn but result=true
+   * @param displayLanguage optional displayLanguage parameter
+   * @return the parameters
+   */
+  public static Parameters toR4ValidateCode(final CodeSystem codeSystem, final Concept concept,
+    final String display, final boolean lenientDisplay, final String displayLanguage) {
+    return toR4ValidateCode(codeSystem, concept, display, lenientDisplay, displayLanguage, "code");
+  }
+
+  /**
+   * Builds CodeSystem $validate-code Parameters with designation-aware display matching.
+   *
+   * @param codeSystem the code system
+   * @param concept the concept (null if unknown code)
+   * @param display provided display (may be null)
+   * @param lenientDisplay when true, withdrawn/deprecated designation displays warn but result=true
+   * @param displayLanguage optional displayLanguage parameter
+   * @param issuePathRoot FHIRPath root for issues ({@code code} or {@code Coding})
+   * @return the parameters
+   */
+  public static Parameters toR4ValidateCode(final CodeSystem codeSystem, final Concept concept,
+    final String display, final boolean lenientDisplay, final String displayLanguage,
+    final String issuePathRoot) {
+
+    final String pathRoot = issuePathRoot == null || issuePathRoot.isEmpty() ? "code" : issuePathRoot;
+    final String displayPath = "Coding".equals(pathRoot) ? "Coding.display" : "display";
+    final String codePath = "Coding".equals(pathRoot) ? "Coding" : "code";
+
     final Parameters parameters = new Parameters();
-    final boolean result =
-        concept != null && (display == null || display.equals(concept.getName()));
-    parameters.addParameter("result", result);
-    if (!result) {
-      if (concept == null) {
-        parameters.addParameter("message",
-            "The code does not exist for the supplied code system and/or version");
-      } else {
-        parameters.addParameter("message", "The code exists but the display is not valid");
-        parameters.addParameter("display", concept.getName());
-        parameters.addParameter("active", concept.getActive());
+    if (concept == null) {
+      parameters.addParameter(
+          new Parameters.ParametersParameterComponent().setName("result")
+              .setValue(new BooleanType(false)));
+      parameters.addParameter(new Parameters.ParametersParameterComponent().setName("message")
+          .setValue(new StringType(
+              "The code does not exist for the supplied code system and/or version")));
+      if (codeSystem != null && codeSystem.getUrl() != null) {
+        parameters.addParameter(new Parameters.ParametersParameterComponent().setName("system")
+            .setValue(new UriType(codeSystem.getUrl())));
+      }
+      return parameters;
+    }
+
+    final Set<String> languages = displayLanguage == null || displayLanguage.isEmpty() ? null
+        : new LinkedHashSet<>(FhirUtility.parseLanguageTags(displayLanguage));
+    final String csLanguage = codeSystem != null && codeSystem.hasLanguage()
+        ? codeSystem.getLanguage() : null;
+    final String systemUri = codeSystem != null ? codeSystem.getUrl() : null;
+    final FhirUtility.ValidateDisplayResult displayResult = FhirUtility.validateCodingDisplay(
+        concept, display, languages, csLanguage, systemUri, concept.getCode());
+
+    String designationStatus = null;
+    if (display != null && concept.getTerms() != null) {
+      for (final com.wci.termhub.model.Term term : concept.getTerms()) {
+        if (term == null || term.getName() == null || !display.equals(term.getName())) {
+          continue;
+        }
+        if (term.getAttributes() != null) {
+          final String status = term.getAttributes().get("standardsStatus");
+          if (status != null && !status.isEmpty()) {
+            designationStatus = status;
+          }
+        }
+        break;
       }
     }
-    // This if condition is guaranteed to be truew
-    else if (concept != null) {
-      parameters.addParameter("code", concept.getCode());
-      parameters.addParameter("display", concept.getName());
-      parameters.addParameter("active", concept.getActive());
+
+    final boolean inactiveDesignation = designationStatus != null
+        && ("withdrawn".equalsIgnoreCase(designationStatus)
+            || "deprecated".equalsIgnoreCase(designationStatus));
+    final boolean displayMismatch =
+        displayResult.getMatch() == FhirUtility.DisplayLanguageMatch.MISMATCH;
+    final boolean displayOk = !displayMismatch;
+    // displayLanguage + wrong display with valid lang-specific alternatives: always fail
+    final boolean languageConstrainedMismatch =
+        displayMismatch && languages != null && !languages.isEmpty();
+    final boolean lenientForDisplay = lenientDisplay && !languageConstrainedMismatch;
+    final boolean result =
+        (displayOk || lenientForDisplay) && (!inactiveDesignation || lenientDisplay);
+
+    final String preferred = displayResult.getResponseDisplay() != null
+        ? displayResult.getResponseDisplay() : concept.getName();
+    parameters.addParameter(new Parameters.ParametersParameterComponent().setName("code")
+        .setValue(new CodeType(concept.getCode())));
+    parameters.addParameter(new Parameters.ParametersParameterComponent().setName("display")
+        .setValue(new StringType(preferred)));
+    // tx-ecosystem validate fixtures never expect an active output; use inactive when false
+
+    final String conceptStatus = concept.getAttributes() == null ? null
+        : concept.getAttributes().get("status");
+    final boolean conceptDeprecated = "deprecated".equalsIgnoreCase(conceptStatus);
+    final boolean conceptInactive = isConceptInactive(concept);
+    final String inactiveStatus = resolveConceptInactiveStatus(concept);
+
+    if (conceptInactive && !conceptDeprecated) {
+      parameters.addParameter(new Parameters.ParametersParameterComponent().setName("inactive")
+          .setValue(new BooleanType(true)));
     }
-    parameters.addParameter("system", codeSystem.getUrl());
-    parameters.addParameter("version", codeSystem.getVersion());
+
+    if (inactiveDesignation && display != null && !displayMismatch) {
+      final String messageText = "'" + display + "' is no longer considered a correct display for code '"
+          + concept.getCode() + "' (status = " + designationStatus
+          + "). The correct display is '" + preferred + "'";
+      final OperationOutcome oo = new OperationOutcome();
+      final OperationOutcome.OperationOutcomeIssueComponent issue =
+          new OperationOutcome.OperationOutcomeIssueComponent();
+      issue.setSeverity(lenientDisplay ? OperationOutcome.IssueSeverity.WARNING
+          : OperationOutcome.IssueSeverity.ERROR);
+      issue.setCode(OperationOutcome.IssueType.INVALID);
+      issue.getDetails().addCoding().setSystem("http://hl7.org/fhir/tools/CodeSystem/tx-issue-type")
+          .setCode("display-comment");
+      issue.getDetails().setText(messageText);
+      issue.addExpression(displayPath);
+      issue.addLocation(displayPath);
+      oo.addIssue(issue);
+      parameters.addParameter(
+          new Parameters.ParametersParameterComponent().setName("issues").setResource(oo));
+      parameters.addParameter(new Parameters.ParametersParameterComponent().setName("message")
+          .setValue(new StringType(messageText)));
+    } else if (displayMismatch && display != null) {
+      final String messageText = displayResult.getMessageText() != null
+          ? displayResult.getMessageText() : "The code exists but the display is not valid";
+      final OperationOutcome oo = new OperationOutcome();
+      final OperationOutcome.OperationOutcomeIssueComponent issue =
+          new OperationOutcome.OperationOutcomeIssueComponent();
+      issue.setSeverity(lenientForDisplay ? OperationOutcome.IssueSeverity.WARNING
+          : OperationOutcome.IssueSeverity.ERROR);
+      issue.setCode(OperationOutcome.IssueType.INVALID);
+      issue.getDetails().addCoding().setSystem("http://hl7.org/fhir/tools/CodeSystem/tx-issue-type")
+          .setCode("invalid-display");
+      issue.getDetails().setText(messageText);
+      issue.addExpression(displayPath);
+      oo.addIssue(issue);
+      parameters.addParameter(
+          new Parameters.ParametersParameterComponent().setName("issues").setResource(oo));
+      parameters.addParameter(new Parameters.ParametersParameterComponent().setName("message")
+          .setValue(new StringType(messageText)));
+    } else if (displayResult.getMatch() == FhirUtility.DisplayLanguageMatch.OK_OTHER_LANG
+        && displayResult.getMessageText() != null) {
+      final OperationOutcome oo = new OperationOutcome();
+      final OperationOutcome.OperationOutcomeIssueComponent issue =
+          new OperationOutcome.OperationOutcomeIssueComponent();
+      issue.setSeverity(OperationOutcome.IssueSeverity.INFORMATION);
+      issue.setCode(OperationOutcome.IssueType.INVALID);
+      issue.getDetails().addCoding().setSystem("http://hl7.org/fhir/tools/CodeSystem/tx-issue-type")
+          .setCode("invalid-display");
+      issue.getDetails().setText(displayResult.getMessageText());
+      issue.addExpression(displayPath);
+      oo.addIssue(issue);
+      parameters.addParameter(
+          new Parameters.ParametersParameterComponent().setName("issues").setResource(oo));
+      parameters.addParameter(new Parameters.ParametersParameterComponent().setName("message")
+          .setValue(new StringType(displayResult.getMessageText())));
+    } else if (conceptInactive || conceptDeprecated) {
+      final String statusText = conceptDeprecated ? "deprecated"
+          : (inactiveStatus == null ? "inactive" : inactiveStatus);
+      final String messageText = concept.getCode() + "|" + statusText;
+      final OperationOutcome oo = new OperationOutcome();
+      final OperationOutcome.OperationOutcomeIssueComponent issue =
+          new OperationOutcome.OperationOutcomeIssueComponent();
+      issue.setSeverity(OperationOutcome.IssueSeverity.WARNING);
+      issue.setCode(OperationOutcome.IssueType.BUSINESSRULE);
+      issue.getDetails().addCoding().setSystem("http://hl7.org/fhir/tools/CodeSystem/tx-issue-type")
+          .setCode("code-comment");
+      issue.getDetails().setText(messageText);
+      issue.addExpression(codePath);
+      issue.addLocation(codePath);
+      oo.addIssue(issue);
+      parameters.addParameter(
+          new Parameters.ParametersParameterComponent().setName("issues").setResource(oo));
+      parameters.addParameter(new Parameters.ParametersParameterComponent().setName("message")
+          .setValue(new StringType(messageText)));
+    }
+
+    parameters.addParameter(new Parameters.ParametersParameterComponent().setName("result")
+        .setValue(new BooleanType(result)));
+    if (conceptDeprecated) {
+      parameters.addParameter(new Parameters.ParametersParameterComponent().setName("status")
+          .setValue(new CodeType("deprecated")));
+    } else if (conceptInactive && inactiveStatus != null
+        && !"inactive".equalsIgnoreCase(inactiveStatus)) {
+      parameters.addParameter(new Parameters.ParametersParameterComponent().setName("status")
+          .setValue(new CodeType(inactiveStatus)));
+    }
+    if (codeSystem != null && codeSystem.getUrl() != null) {
+      parameters.addParameter(new Parameters.ParametersParameterComponent().setName("system")
+          .setValue(new UriType(codeSystem.getUrl())));
+    }
     return parameters;
+  }
+
+  private static boolean isConceptInactive(final Concept concept) {
+    if (concept == null) {
+      return false;
+    }
+    if (Boolean.FALSE.equals(concept.getActive())) {
+      return true;
+    }
+    if (concept.getAttributes() == null) {
+      return false;
+    }
+    final String status = concept.getAttributes().get("status");
+    return "retired".equalsIgnoreCase(status) || "inactive".equalsIgnoreCase(status)
+        || Boolean.parseBoolean(concept.getAttributes().get("inactive"));
+  }
+
+  private static String resolveConceptInactiveStatus(final Concept concept) {
+    if (concept == null) {
+      return "inactive";
+    }
+    if (concept.getAttributes() != null) {
+      final String status = concept.getAttributes().get("status");
+      if (status != null && !status.isEmpty()) {
+        return status;
+      }
+      if (Boolean.parseBoolean(concept.getAttributes().get("inactive"))) {
+        return "inactive";
+      }
+    }
+    return Boolean.FALSE.equals(concept.getActive()) ? "inactive" : "active";
   }
 
   /**
@@ -1355,13 +1738,28 @@ public final class FhirUtilityR4 {
     final ValueSet valueSet = new ValueSet();
     valueSet.setId(subset.getId());
     valueSet.setUrl(subset.getUri());
-    valueSet.setPublisher(subset.getPublisher());
-    valueSet.setVersion(subset.getVersion());
-    FhirDateTimeUtil.setR4DateTimeUtc(valueSet.getDateElement(), subset.getReleaseDate());
+    final Map<String, String> subsetAttrs =
+        subset.getAttributes() == null ? Map.of() : subset.getAttributes();
+    if (!"true".equals(subsetAttrs.get("fhirSyntheticPublisher"))
+        && !StringUtility.isEmpty(subset.getPublisher())) {
+      valueSet.setPublisher(subset.getPublisher());
+    }
+    if (!"true".equals(subsetAttrs.get("fhirSyntheticVersion"))
+        && !StringUtility.isEmpty(subset.getVersion())) {
+      valueSet.setVersion(subset.getVersion());
+    }
+    if (subset.getReleaseDate() != null) {
+      valueSet.getDateElement().setValueAsString(subset.getReleaseDate());
+    }
 
     valueSet.setName(subset.getName());
+    final String fhirTitle = subsetAttrs.get("fhirTitle");
+    // Only echo title when the fixture provided one (do not invent from abbreviation)
+    if (!StringUtility.isEmpty(fhirTitle)) {
+      valueSet.setTitle(fhirTitle);
+    }
     valueSet.setDescription(subset.getDescription());
-    valueSet.setStatus(Enumerations.PublicationStatus.ACTIVE);
+    // status restored from stored fhirStatus when present; omit when fixture had none
 
     applyCopyrightFromTerminology(valueSet, subset, searchService);
     applySubsetContact(valueSet, subset);
@@ -1438,10 +1836,8 @@ public final class FhirUtilityR4 {
       return;
     }
     final Map<String, String> attrs = subset.getAttributes();
-    final String includesUri = attrs != null ? attrs.get("fhirIncludesUri") : null;
-    final String fallbackUri = includesUri != null ? includesUri : subset.getUri();
     for (final ContactDetail contact : resolveContactsFromAttributes(subset.getPublisher(),
-        subset.getUri(), attrs, null, fallbackUri)) {
+        subset.getUri(), attrs, null, null, false)) {
       valueSet.addContact(contact);
     }
   }
@@ -1483,25 +1879,9 @@ public final class FhirUtilityR4 {
    */
   public static Parameters toR4Subsumes(final String outcome, final Terminology terminology)
     throws Exception {
-
-    // {
-    // "resourceType": "Parameters",
-    // "parameter": [ {
-    // "name": "outcome",
-    // "valueString": "not-subsumed"
-    // }, {
-    // "name": "system",
-    // "valueString": "http://snomed.info/sct"
-    // }, {
-    // "name": "version",
-    // "valueString":
-    // "http://snomed.info/sct/900000000000207008/version/20231001"
-    // } ]
-    // }
     final Parameters parameters = new Parameters();
-    parameters.addParameter("outcome", outcome);
-    parameters.addParameter("system", terminology.getUri());
-    parameters.addParameter("version", terminology.getAttributes().get("fhirVersion"));
+    // Spec/ecosystem expect outcome as code; system/version are not required
+    parameters.addParameter().setName("outcome").setValue(new CodeType(outcome));
     return parameters;
   }
 
@@ -1536,15 +1916,30 @@ public final class FhirUtilityR4 {
     cs.setId(id);
 
     cs.setName(terminology.getName());
-    cs.setTitle(terminology.getAbbreviation());
+    final String fhirTitle = terminology.getAttributes() == null ? null
+        : terminology.getAttributes().get("fhirTitle");
+    cs.setTitle(!StringUtility.isEmpty(fhirTitle) ? fhirTitle : terminology.getAbbreviation());
     cs.setPublisher(terminology.getPublisher());
+    final String fhirLanguage = terminology.getAttributes() == null ? null
+        : terminology.getAttributes().get("fhirLanguage");
+    if (!StringUtility.isEmpty(fhirLanguage)) {
+      cs.setLanguage(fhirLanguage);
+    }
     cs.setStatus(Enumerations.PublicationStatus.ACTIVE);
     cs.setHierarchyMeaning(CodeSystem.CodeSystemHierarchyMeaning.ISA);
     cs.setCompositional("true".equals(terminology.getAttributes().get("fhirCompositional")));
 
-    // Set content mode based on publisher
+    // SANDBOX always fragment (historical product contract). Else honor loaded content mode.
+    final String fhirContent = terminology.getAttributes() == null ? null
+        : terminology.getAttributes().get("fhirContent");
     if ("SANDBOX".equals(terminology.getPublisher())) {
       cs.setContent(CodeSystem.CodeSystemContentMode.FRAGMENT);
+    } else if (!StringUtility.isEmpty(fhirContent)) {
+      try {
+        cs.setContent(CodeSystem.CodeSystemContentMode.fromCode(fhirContent));
+      } catch (final Exception e) {
+        cs.setContent(CodeSystem.CodeSystemContentMode.COMPLETE);
+      }
     } else {
       cs.setContent(CodeSystem.CodeSystemContentMode.COMPLETE);
     }
@@ -1624,7 +2019,60 @@ public final class FhirUtilityR4 {
     if (terminology.getConceptCt() != null) {
       cs.setCount(terminology.getConceptCt().intValue());
     }
+    // Restore CodeSystem.property from load-time fhirPropType/fhirPropUri (incl. notSelectable)
+    addStoredPropertyDeclarations(cs, terminology);
     return cs;
+  }
+
+  /**
+   * Adds CodeSystem.property entries from terminology fhirPropType / fhirPropUri attributes.
+   *
+   * @param cs the code system
+   * @param terminology the terminology
+   */
+  private static void addStoredPropertyDeclarations(final CodeSystem cs,
+    final Terminology terminology) {
+    if (cs == null || terminology == null || terminology.getAttributes() == null) {
+      return;
+    }
+    final Set<String> existing = new HashSet<>();
+    for (final CodeSystem.PropertyComponent pc : cs.getProperty()) {
+      if (pc.hasCode()) {
+        existing.add(pc.getCode());
+      }
+    }
+    for (final Map.Entry<String, String> entry : terminology.getAttributes().entrySet()) {
+      final String key = entry.getKey();
+      if (key == null || !key.startsWith("fhirPropType:") || entry.getValue() == null) {
+        continue;
+      }
+      final String code = key.substring("fhirPropType:".length());
+      if (code.isEmpty() || !existing.add(code)) {
+        continue;
+      }
+      final CodeSystem.PropertyComponent pc = cs.addProperty();
+      pc.setCode(code);
+      final String uri = terminology.getAttributes().get("fhirPropUri:" + code);
+      if (uri != null && !uri.isEmpty()) {
+        pc.setUri(uri);
+      }
+      try {
+        pc.setType(CodeSystem.PropertyType.fromCode(entry.getValue()));
+      } catch (final Exception e) {
+        pc.setType(CodeSystem.PropertyType.STRING);
+      }
+    }
+  }
+
+  /**
+   * Whether the CodeSystem declares a notSelectable concept property.
+   *
+   * @param codeSystem the code system
+   * @return true when notSelectable is declared
+   */
+  private static boolean declaresNotSelectableProperty(final CodeSystem codeSystem) {
+    return codeSystem != null && codeSystem.getProperty().stream()
+        .anyMatch(p -> "notSelectable".equals(p.getCode()));
   }
 
   /**
@@ -1833,7 +2281,24 @@ public final class FhirUtilityR4 {
     if (StringUtility.isEmpty(type)) {
       return Enumerations.ConceptMapEquivalence.RELATEDTO;
     }
-    final String equiv = type.toLowerCase().replace("-", "");
+    final String normalized = type.trim().toLowerCase();
+    // R5 ConceptMap.relationship → R4 ConceptMapEquivalence
+    if ("source-is-broader-than-target".equals(normalized)) {
+      return Enumerations.ConceptMapEquivalence.NARROWER;
+    }
+    if ("source-is-narrower-than-target".equals(normalized)) {
+      return Enumerations.ConceptMapEquivalence.WIDER;
+    }
+    if ("not-related-to".equals(normalized)) {
+      return Enumerations.ConceptMapEquivalence.DISJOINT;
+    }
+    if ("related-to".equals(normalized)) {
+      return Enumerations.ConceptMapEquivalence.RELATEDTO;
+    }
+    if ("equivalent".equals(normalized)) {
+      return Enumerations.ConceptMapEquivalence.EQUIVALENT;
+    }
+    final String equiv = normalized.replace("-", "");
     try {
       return Enumerations.ConceptMapEquivalence.fromCode(equiv);
     } catch (final Exception e) {
@@ -2021,21 +2486,21 @@ public final class FhirUtilityR4 {
     return resolveContactsFromAttributes(publisher, uri, attrs, fallbackName, fallbackUri, true);
   }
 
-  /**
-   * Builds contact details from {@code fhirContact} JSON or publisher+uri fallback.
-   *
-   * @param publisher the publisher
-   * @param uri the resource uri
-   * @param attrs attribute map that may contain {@code fhirContact}
-   * @param fallbackName contact name when publisher or fhirContact name is absent
-   * @param fallbackUri contact url when uri is absent
-   * @return contact details to add to a FHIR resource
-   */
-  private static List<ContactDetail> resolveContactsFromAttributes(final String publisher,
-    final String uri, final Map<String, String> attrs, final String fallbackName,
-    final String fallbackUri) {
-    return resolveContactsFromAttributes(publisher, uri, attrs, fallbackName, fallbackUri, true);
-  }
+//  /**
+//   * Builds contact details from {@code fhirContact} JSON or publisher+uri fallback.
+//   *
+//   * @param publisher the publisher
+//   * @param uri the resource uri
+//   * @param attrs attribute map that may contain {@code fhirContact}
+//   * @param fallbackName contact name when publisher or fhirContact name is absent
+//   * @param fallbackUri contact url when uri is absent
+//   * @return contact details to add to a FHIR resource
+//   */
+//  private static List<ContactDetail> resolveContactsFromAttributes(final String publisher,
+//    final String uri, final Map<String, String> attrs, final String fallbackName,
+//    final String fallbackUri) {
+//    return resolveContactsFromAttributes(publisher, uri, attrs, fallbackName, fallbackUri, true);
+//  }
 
   /**
    * Builds contact details from {@code fhirContact} JSON, optionally with publisher+uri fallback.

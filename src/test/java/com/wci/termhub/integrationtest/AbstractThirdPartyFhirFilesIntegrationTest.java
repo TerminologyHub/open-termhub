@@ -39,13 +39,13 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 
-import tools.jackson.core.json.JsonFactory;
 import tools.jackson.core.JsonParser;
 import tools.jackson.core.JsonToken;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ArrayNode;
 import com.wci.termhub.service.EntityRepositoryService;
 import com.wci.termhub.test.AbstractServerTest;
+import com.wci.termhub.util.ThreadLocalMapper;
 
 /**
  * Abstract base for tests that load third-party FHIR resource files via endpoints.
@@ -281,10 +281,8 @@ public abstract class AbstractThirdPartyFhirFilesIntegrationTest extends Abstrac
    * @return the resource type
    * @throws Exception the exception
    */
-  @SuppressWarnings("resource")
   protected static String getResourceType(final Path file) throws Exception {
-    final JsonFactory jf = new JsonFactory();
-    try (final JsonParser p = jf.createParser(file.toFile())) {
+    try (final JsonParser p = ThreadLocalMapper.get().createParser(file)) {
       if (p.nextToken() != JsonToken.START_OBJECT) {
         return null;
       }

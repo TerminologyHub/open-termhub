@@ -372,7 +372,8 @@ public class TutorialUnitTest extends AbstractTerminologyServerTest {
   }
 
   // Test for: curl -s
-  // "http://localhost:8080/concept?terminology=SNOMEDCT_US&query=diabetes&expression=%5E900000000000207008&include=minimal"
+  // "http://localhost:8080/concept?terminology=SNOMEDCT_US&query=diabetes&
+  // expression=%5E900000000000207008&include=minimal"
   /**
    * Test find concepts in subset by ecl.
    */

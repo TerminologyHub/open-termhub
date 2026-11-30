@@ -97,6 +97,65 @@ public class FhirUtilityPreferredDisplayUnitTest {
   }
 
   /**
+   * Invalid displayLanguage values.
+   */
+  @Test
+  public void testInvalidDisplayLanguage() {
+    org.junit.jupiter.api.Assertions.assertTrue(FhirUtility.isInvalidDisplayLanguage("-"));
+    org.junit.jupiter.api.Assertions.assertFalse(FhirUtility.isInvalidDisplayLanguage("de"));
+    org.junit.jupiter.api.Assertions.assertFalse(FhirUtility.isInvalidDisplayLanguage(null));
+  }
+
+  /**
+   * validate-code: German designation preferred when displayLanguage=de.
+   */
+  @Test
+  public void testValidateDisplayPreferredGerman() {
+    final Concept concept = endeConcept();
+    final FhirUtility.ValidateDisplayResult result = FhirUtility.validateCodingDisplay(concept,
+        "Anzeige1", languages("de"), "en", "http://example.org/cs", "code1");
+    assertEquals(FhirUtility.DisplayLanguageMatch.OK, result.getMatch());
+    assertEquals("Anzeige1", result.getResponseDisplay());
+  }
+
+  /**
+   * validate-code: CS-language display with other displayLanguage is informational OK.
+   */
+  @Test
+  public void testValidateDisplayOtherLanguageInfo() {
+    final Concept concept = endeConcept();
+    final FhirUtility.ValidateDisplayResult result = FhirUtility.validateCodingDisplay(concept,
+        "Code1", languages("de"), "en", "http://example.org/cs", "code1");
+    assertEquals(FhirUtility.DisplayLanguageMatch.OK_OTHER_LANG, result.getMatch());
+    assertEquals("Anzeige1", result.getResponseDisplay());
+    assertEquals("de|Code1|http://example.org/cs#code1", result.getMessageText());
+  }
+
+  /**
+   * validate-code: wrong display when German designation exists.
+   */
+  @Test
+  public void testValidateDisplayMismatchWithGerman() {
+    final Concept concept = endeConcept();
+    final FhirUtility.ValidateDisplayResult result = FhirUtility.validateCodingDisplay(concept,
+        "XCode1", languages("de"), "en", "http://example.org/cs", "code1");
+    assertEquals(FhirUtility.DisplayLanguageMatch.MISMATCH, result.getMatch());
+    assertEquals("Anzeige1", result.getResponseDisplay());
+    assertEquals("XCode1|Anzeige1|de|http://example.org/cs#code1", result.getMessageText());
+  }
+
+  private static Concept endeConcept() {
+    final Concept concept = new Concept();
+    concept.setCode("code1");
+    concept.setName("Code1");
+    final List<Term> terms = new ArrayList<>();
+    terms.add(term("Anzeige1", "de", true));
+    terms.add(term("Code1", "en", true));
+    concept.setTerms(terms);
+    return concept;
+  }
+
+  /**
    * Languages helper.
    *
    * @param values the values

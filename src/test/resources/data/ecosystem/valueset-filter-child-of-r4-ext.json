@@ -1,0 +1,27 @@
+{
+  "resourceType" : "ValueSet",
+  "id" : "simple-filter-child-of-r4-ext",
+  "url" : "http://hl7.org/fhir/test/ValueSet/simple-filter-child-of-r4-ext",
+  "version" : "5.0.0",
+  "name" : "SimpleValueSetFilterChildOfR4Ext",
+  "title" : "Simple ValueSet Filter by child-of via R4 cross-version extension",
+  "status" : "active",
+  "experimental" : false,
+  "date" : "2023-04-01",
+  "publisher" : "FHIR Project",
+  "compose" : {
+    "include" : [{
+      "system" : "http://hl7.org/fhir/test/CodeSystem/simple",
+      "filter" : [{
+        "property" : "concept",
+        "_op" : {
+          "extension" : [{
+            "url" : "http://hl7.org/fhir/5.0/StructureDefinition/extension-ValueSet.compose.include.filter.op",
+            "valueCode" : "child-of"
+          }]
+        },
+        "value" : "code2"
+      }]
+    }]
+  }
+}

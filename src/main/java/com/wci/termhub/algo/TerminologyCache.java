@@ -70,9 +70,65 @@ public class TerminologyCache {
   private final Map<String, Boolean> leafMap = new HashMap<>();
 
   /**
+   * Property codes that declare hierarchy as parent ({@code concept-properties#parent} URI),
+   * plus the literal {@code parent} code.
+   */
+  private final Set<String> parentPropertyCodes = new HashSet<>();
+
+  /**
+   * Property codes that declare hierarchy as child ({@code concept-properties#child} URI),
+   * plus the literal {@code child} code.
+   */
+  private final Set<String> childPropertyCodes = new HashSet<>();
+
+  /**
    * Instantiates a new terminology cache.
    */
   public TerminologyCache() {
+    parentPropertyCodes.add("parent");
+    childPropertyCodes.add("child");
+  }
+
+  /**
+   * Registers a concept property code as a parent hierarchy link.
+   *
+   * @param code the property code
+   */
+  public void addParentPropertyCode(final String code) {
+    if (code != null && !code.isEmpty()) {
+      parentPropertyCodes.add(code);
+    }
+  }
+
+  /**
+   * Registers a concept property code as a child hierarchy link.
+   *
+   * @param code the property code
+   */
+  public void addChildPropertyCode(final String code) {
+    if (code != null && !code.isEmpty()) {
+      childPropertyCodes.add(code);
+    }
+  }
+
+  /**
+   * Indicates whether the property code is a parent hierarchy link.
+   *
+   * @param code the property code
+   * @return true if parent hierarchy
+   */
+  public boolean isParentPropertyCode(final String code) {
+    return code != null && parentPropertyCodes.contains(code);
+  }
+
+  /**
+   * Indicates whether the property code is a child hierarchy link.
+   *
+   * @param code the property code
+   * @return true if child hierarchy
+   */
+  public boolean isChildPropertyCode(final String code) {
+    return code != null && childPropertyCodes.contains(code);
   }
 
   /**
@@ -241,24 +297,6 @@ public class TerminologyCache {
     return descendantDepthMap;
   }
 
-  // /**
-  // * Gets the descendants.
-  // *
-  // * @param code the code
-  // * @return the descendants
-  // */
-  // public Set<String> getDescendants(final String code) {
-  // final Set<String> descendants = new HashSet<>();
-  // if (parChd.get(code) == null) {
-  // return descendants;
-  // }
-  // for (final String child : parChd.get(code)) {
-  // descendants.add(child);
-  // descendants.addAll(getDescendants(child));
-  // }
-  // return descendants;
-  // }
-
   /**
    * Gets the ancestors with depth. How many recursive levels it took to (first) discover it. So a
    * parent would be 1, a grandparent would be 2, and so on. In SNOMED, the same ancestor may be in
@@ -405,7 +443,8 @@ public class TerminologyCache {
    * @return true, if is active
    */
   public boolean isActive(final String code) {
-    return activeMap.containsKey(code) ? activeMap.get(code) : false;
+    // FHIR concepts are active unless a property says otherwise
+    return activeMap.containsKey(code) ? activeMap.get(code) : true;
   }
 
   /**

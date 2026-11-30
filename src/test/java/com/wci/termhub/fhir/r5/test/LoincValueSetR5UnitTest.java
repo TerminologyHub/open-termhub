@@ -144,8 +144,8 @@ public class LoincValueSetR5UnitTest extends AbstractFhirR5ServerTest {
         loincValueSetHelper.parseIdFromUrl("http://loinc.org/vs/LG51018-6-2.72"));
     assertEquals("LG51018-6-2.72",
         loincValueSetHelper.parseIdFromUrl("https://loinc.org/vs/LG51018-6-2.72"));
-    assertEquals("2.72", loincValueSetHelper.getVersionFromLllgId("LG51018-6-2.72"));
-    assertEquals("LG51018-6", loincValueSetHelper.getBaseLllgCode("LG51018-6-2.72"));
+    assertEquals("2.72", LoincValueSetHelper.getVersionFromLllgId("LG51018-6-2.72"));
+    assertEquals("LG51018-6", LoincValueSetHelper.getBaseLllgCode("LG51018-6-2.72"));
     assertEquals("LG51018-6", loincValueSetHelper.parseIdFromUrl("http://loinc.org/vs/LG51018-6"));
   }
 
@@ -486,7 +486,9 @@ public class LoincValueSetR5UnitTest extends AbstractFhirR5ServerTest {
   @Test
   public void testValidateCodeInLllgValueSet() throws Exception {
     final Parameters params = provider.validateCodeImplicit(request, details,
-        new UriType(LL_VS_URL), null, new CodeType(LOINC_CODE_IN_LL), null, null, null, null, null);
+        new UriType(LL_VS_URL), null, null, new CodeType(LOINC_CODE_IN_LL),
+        new UriType("http://loinc.org"), null, null, null, null, null, null, null, null, null,
+        null, null, null, null, null, null);
     assertNotNull(params);
     final Parameters.ParametersParameterComponent resultParam = params.getParameter().stream()
         .filter(p -> "result".equals(p.getName())).findFirst().orElse(null);
@@ -509,7 +511,8 @@ public class LoincValueSetR5UnitTest extends AbstractFhirR5ServerTest {
   public void testValidateCodeInLgValueSetById() throws Exception {
     final String lgId = "LG51029-3";
     final Parameters params = provider.validateCodeInstance(request, details, new IdType(lgId),
-        null, null, new CodeType(lgId), null, null, null, null, null);
+        null, null, new CodeType(lgId), null, null, null, null, null, null, null, null, null, null,
+        null, null, null, null, null);
     assertNotNull(params);
     final Parameters.ParametersParameterComponent resultParam = params.getParameter().stream()
         .filter(p -> "result".equals(p.getName())).findFirst().orElse(null);
