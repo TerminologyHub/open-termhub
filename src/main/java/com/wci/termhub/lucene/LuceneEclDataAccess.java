@@ -174,7 +174,7 @@ public class LuceneEclDataAccess {
   private String getCodeFromEntity(final String entity) throws JacksonException {
     final ObjectMapper mapper = ThreadLocalMapper.get();
     final JsonNode node = mapper.readTree(entity);
-    return node.get("code").textValue();
+    return node.get("code").asString();
   }
 
   /**

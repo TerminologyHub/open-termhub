@@ -113,9 +113,10 @@ public class ConceptMapTranslateLatestR5UnitTest extends AbstractFhirR5ServerTes
         ((List<String>) JsonPath.read(body,
             "$.parameter[?(@.name=='match')].part[?(@.name=='relationship')].valueCode"))
             .get(0));
-    assertEquals(IEEE_MAP_URL,
+    // canonical carries the map version
+    assertEquals(IEEE_MAP_URL + "|2.83",
         ((List<String>) JsonPath.read(body,
-            "$.parameter[?(@.name=='match')].part[?(@.name=='source')].valueUri"))
+            "$.parameter[?(@.name=='match')].part[?(@.name=='originMap')].valueCanonical"))
             .get(0));
   }
 

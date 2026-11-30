@@ -369,7 +369,7 @@ public class Term extends AbstractHasModified
    * @return the string
    */
   public String computeSingleLanguage() {
-    if (localeMap.size() == 0) {
+    if (localeMap == null || localeMap.size() == 0) {
       return null;
     }
     // Return longest "preferred" language

@@ -30,6 +30,14 @@ public class ConceptPropertyValueCoding {
   @Field(type = FieldType.Keyword)
   private String propertyCode;
 
+  /** valueCoding.system, when present. */
+  @Field(type = FieldType.Keyword)
+  private String valueSystem;
+
+  /** valueCoding.version, when present. */
+  @Field(type = FieldType.Keyword)
+  private String valueVersion;
+
   /** valueCoding.code. */
   @Field(type = FieldType.Keyword)
   private String valueCode;
@@ -58,6 +66,8 @@ public class ConceptPropertyValueCoding {
   }
 
   /**
+   * Instantiates a new concept property value coding.
+   *
    * @param propertyCode FHIR property code
    * @param valueCode valueCoding code
    * @param valueDisplay valueCoding display or null
@@ -69,42 +79,128 @@ public class ConceptPropertyValueCoding {
     this.valueDisplay = valueDisplay;
   }
 
+  /**
+   * Gets the property code.
+   *
+   * @return the property code
+   */
   public String getPropertyCode() {
     return propertyCode;
   }
 
+  /**
+   * Sets the property code.
+   *
+   * @param propertyCode the new property code
+   */
   public void setPropertyCode(final String propertyCode) {
     this.propertyCode = propertyCode;
   }
 
+  /**
+   * Gets the value system.
+   *
+   * @return the value system
+   */
+  public String getValueSystem() {
+    return valueSystem;
+  }
+
+  /**
+   * Sets the value system.
+   *
+   * @param valueSystem the new value system
+   */
+  public void setValueSystem(final String valueSystem) {
+    this.valueSystem = valueSystem;
+  }
+
+  /**
+   * Gets the value version.
+   *
+   * @return the value version
+   */
+  public String getValueVersion() {
+    return valueVersion;
+  }
+
+  /**
+   * Sets the value version.
+   *
+   * @param valueVersion the new value version
+   */
+  public void setValueVersion(final String valueVersion) {
+    this.valueVersion = valueVersion;
+  }
+
+  /**
+   * Gets the value code.
+   *
+   * @return the value code
+   */
   public String getValueCode() {
     return valueCode;
   }
 
+  /**
+   * Sets the value code.
+   *
+   * @param valueCode the new value code
+   */
   public void setValueCode(final String valueCode) {
     this.valueCode = valueCode;
   }
 
+  /**
+   * Gets the value display.
+   *
+   * @return the value display
+   */
   public String getValueDisplay() {
     return valueDisplay;
   }
 
+  /**
+   * Sets the value display.
+   *
+   * @param valueDisplay the new value display
+   */
   public void setValueDisplay(final String valueDisplay) {
     this.valueDisplay = valueDisplay;
   }
 
+  /**
+   * Gets the answer list link type.
+   *
+   * @return the answer list link type
+   */
   public String getAnswerListLinkType() {
     return answerListLinkType;
   }
 
+  /**
+   * Sets the answer list link type.
+   *
+   * @param answerListLinkType the new answer list link type
+   */
   public void setAnswerListLinkType(final String answerListLinkType) {
     this.answerListLinkType = answerListLinkType;
   }
 
+  /**
+   * Gets the applicable context.
+   *
+   * @return the applicable context
+   */
   public String getApplicableContext() {
     return applicableContext;
   }
 
+  /**
+   * Sets the applicable context.
+   *
+   * @param applicableContext the new applicable context
+   */
   public void setApplicableContext(final String applicableContext) {
     this.applicableContext = applicableContext;
   }

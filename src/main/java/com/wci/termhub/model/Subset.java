@@ -62,7 +62,10 @@ public class Subset extends SubsetRef implements TerminologyComponent, HasAttrib
     fhirStatus("status"),
 
     /** Original FHIR compose JSON. */
-    fhirCompose("compose");
+    fhirCompose("compose"),
+
+    /** Original FHIR extension JSON array. */
+    fhirExtension("extension");
 
     /** The name. */
     @SuppressWarnings("unused")

@@ -18,11 +18,11 @@
       "include": [ {
         "system": "http://snomed.info/sct",
         "concept": [ {
-          "code": "105724001",
-          "display": "Disease related state"
+          "code": "385487005",
+          "display": "Surgical procedure on thorax"
         }, {
-          "code": "105789008",
-          "display": "Cannula, tube AND/OR catheter"
+          "code": "303476002",
+          "display": "Cardiovascular equipment"
         }, {
           "code": "106063007",
           "display": "Cardiovascular finding"
@@ -33,8 +33,8 @@
           "code": "107957009",
           "display": "Operative procedure on digestive organ"
         }, {
-          "code": "108273007",
-          "display": "Radiographic imaging procedure by site"
+          "code": "52645000",
+          "display": "Functional disease present"
         }]
       },
       {

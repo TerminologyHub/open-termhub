@@ -38,6 +38,7 @@ import com.wci.termhub.algo.TreePositionAlgorithm;
 import com.wci.termhub.app.ServerModeUtility;
 import com.wci.termhub.fhir.rest.r4.FhirUtilityR4;
 import com.wci.termhub.fhir.rest.r5.FhirUtilityR5;
+import com.wci.termhub.fhir.util.CodeSystemMetadataProperty;
 import com.wci.termhub.fhir.util.FhirUtility;
 import com.wci.termhub.fhir.util.LoincConceptPropertyHelper;
 import com.wci.termhub.fhir.util.LoincConstants;
@@ -163,6 +164,7 @@ public final class CodeSystemLoaderUtil {
     final TerminologyCache terminologyCache = new TerminologyCache();
 
     final JsonNode jsonContent = getRootWithoutConcepts(file);
+    registerHierarchyPropertyCodes(jsonContent, terminologyCache);
 
     try {
 
@@ -185,7 +187,7 @@ public final class CodeSystemLoaderUtil {
             HttpServletResponse.SC_BAD_REQUEST);
       }
 
-      // check for existing
+      // Prefer title abbreviation (product convention: LNC, SNOMEDCT_US, …); URL only if title empty
       final String url = jsonContent.path("url").asString();
       String abbreviation = jsonContent.path("title").asString();
       if (StringUtility.isEmpty(abbreviation)) {
@@ -193,22 +195,38 @@ public final class CodeSystemLoaderUtil {
       }
       final String publisher = jsonContent.path("publisher").asString();
       final String version = jsonContent.path("version").asString();
-      Terminology terminology = findTerminology(service, abbreviation, publisher, version);
+      Terminology terminology = findTerminologyByUri(service, url, version);
+      // Same url+version with a different abbreviation is allowed (SNOMED CT vs
+      // SNOMEDCT_US share http://snomed.info/sct; syndication may rewrite version to the date).
+      if (terminology != null && abbreviation.equals(terminology.getAbbreviation())) {
+        throw FhirUtilityR4.exception(
+            "Can not create multiple CodeSystem resources with the same url and version. url: "
+                + url + ", version: " + version + ", duplicate = " + terminology.getId(),
+            IssueType.INVALID, HttpServletResponse.SC_CONFLICT);
+      }
+      terminology = findTerminology(service, abbreviation, publisher, version);
 
       if (terminology != null) {
-        LOGGER.error(
-            "Can not create multiple CodeSystem resources the same title, publisher,"
-                + " and version. terminology: {}, publisher: {}, version: {}",
-            abbreviation, publisher, version);
-        throw FhirUtilityR4.exception(
-            "Can not create multiple CodeSystem resources the same title, publisher,"
-                + " and version. title: " + abbreviation + ", publisher: " + publisher
-                + ", version: " + version + ", duplicate = " + terminology.getId(),
-            IssueType.INVALID, HttpServletResponse.SC_CONFLICT);
+        if (url.equals(terminology.getUri())) {
+          throw FhirUtilityR4.exception(
+              "Can not create multiple CodeSystem resources with the same url and version. url: "
+                  + url + ", version: " + version + ", duplicate = " + terminology.getId(),
+              IssueType.INVALID, HttpServletResponse.SC_CONFLICT);
+        }
+        // Same title, different URL (e.g. lang-ende vs lang-ende-N). Re-key by URL stem.
+        abbreviation = StringUtility.deriveTitleFromUrl(url);
+        terminology = findTerminology(service, abbreviation, publisher, version);
+        if (terminology != null) {
+          throw FhirUtilityR4.exception(
+              "Can not create multiple CodeSystem resources with the same url and version. url: "
+                  + url + ", version: " + version + ", duplicate = " + terminology.getId(),
+              IssueType.INVALID, HttpServletResponse.SC_CONFLICT);
+        }
       }
 
       // Create the terminology
-      terminology = createTerminology(service, jsonContent, enablePostLoadComputations);
+      terminology =
+          createTerminology(service, jsonContent, enablePostLoadComputations, abbreviation);
 
       // Extract metadata from root
       final List<Metadata> metadataList = createMetadata(terminology, jsonContent);
@@ -244,8 +262,7 @@ public final class CodeSystemLoaderUtil {
 
               // Use ObjectMapper to read the sub-object as a JsonNode
               final JsonNode conceptNode = parser.readValueAsTree();
-              conceptCount++;
-              cacheConcept(conceptNode, terminologyCache);
+              conceptCount += cacheConcept(conceptNode, terminologyCache);
 
             }
           }
@@ -273,57 +290,59 @@ public final class CodeSystemLoaderUtil {
 
               // Use ObjectMapper to read the sub-object as a JsonNode
               final JsonNode conceptNode = parser.readValueAsTree();
+              for (final JsonNode flattenedConceptNode : flattenConcepts(conceptNode)) {
 
-              final Concept concept = createConcept(conceptNode, terminology, terminologyCache,
-                  enablePostLoadComputations);
-              computeParentsChildren(concept, terminologyCache);
-              final JsonNode relationships = conceptNode.path("property");
-              final List<ConceptRelationship> conceptRelationships =
-                  createRelationships(relationships, concept, terminology, terminologyCache);
-              relationshipBatch.addAll(conceptRelationships);
-              relationshipCount++;
+                final Concept concept = createConcept(flattenedConceptNode, terminology,
+                    terminologyCache, enablePostLoadComputations);
+                computeParentsChildren(concept, terminologyCache);
+                final JsonNode relationships = flattenedConceptNode.path("property");
+                final List<ConceptRelationship> conceptRelationships =
+                    createRelationships(relationships, concept, terminology, terminologyCache);
+                relationshipBatch.addAll(conceptRelationships);
+                relationshipCount++;
 
-              // we should not duplicate the data
-              // concept.getRelationships().addAll(conceptRelationships);
+                // we should not duplicate the data
+                // concept.getRelationships().addAll(conceptRelationships);
 
-              if (relationshipBatch.size() == DEFAULT_BATCH_SIZE) {
-                service.addBulk(ConceptRelationship.class, new ArrayList<>(relationshipBatch));
-                relationshipBatch.clear();
-                LOGGER.info("  relationships count: {}", relationshipCount);
-              }
+                if (relationshipBatch.size() == DEFAULT_BATCH_SIZE) {
+                  service.addBulk(ConceptRelationship.class, new ArrayList<>(relationshipBatch));
+                  relationshipBatch.clear();
+                  LOGGER.info("  relationships count: {}", relationshipCount);
+                }
 
-              // Process terms (only when enabled)
-              if (enablePostLoadComputations) {
-                for (final Term term : concept.getTerms()) {
-                  termBatch.add(term);
-                  termCount++;
-                  if (termBatch.size() == DEFAULT_BATCH_SIZE) {
-                    service.addBulk(Term.class, new ArrayList<>(termBatch));
-                    termBatch.clear();
-                    LOGGER.info("  terms count: {}", termCount);
+                // Process terms (only when enabled)
+                if (enablePostLoadComputations) {
+                  for (final Term term : concept.getTerms()) {
+                    termBatch.add(term);
+                    termCount++;
+                    if (termBatch.size() == DEFAULT_BATCH_SIZE) {
+                      service.addBulk(Term.class, new ArrayList<>(termBatch));
+                      termBatch.clear();
+                      LOGGER.info("  terms count: {}", termCount);
+                    }
                   }
                 }
-              }
 
-              // this should never happen
-              if ((concept.getCode() == null) || (concept.getName() == null)) {
-                throw FhirUtilityR4.exception("Concept code is unexpectedly null = " + concept,
-                    IssueType.INVALID, HttpServletResponse.SC_EXPECTATION_FAILED);
+                // this should never happen
+                if ((concept.getCode() == null) || (concept.getName() == null)) {
+                  throw FhirUtilityR4.exception("Concept code is unexpectedly null = " + concept,
+                      IssueType.INVALID, HttpServletResponse.SC_EXPECTATION_FAILED);
 
-              }
+                }
 
-              // Add concept to batch
-              conceptBatch.add(concept);
-              conceptCount++;
-              if (conceptBatch.size() == DEFAULT_BATCH_SIZE) {
-                service.addBulk(Concept.class, new ArrayList<>(conceptBatch));
-                conceptBatch.clear();
-                LOGGER.info("  concept count: {}", conceptCount);
-                SystemReportUtility.logMemory();
+                // Add concept to batch
+                conceptBatch.add(concept);
+                conceptCount++;
+                if (conceptBatch.size() == DEFAULT_BATCH_SIZE) {
+                  service.addBulk(Concept.class, new ArrayList<>(conceptBatch));
+                  conceptBatch.clear();
+                  LOGGER.info("  concept count: {}", conceptCount);
+                  SystemReportUtility.logMemory();
 
-                // Progress update
-                listener.updateProgress(new ProgressEvent(
-                    (int) ((conceptCount * 1.0 / totalConceptCount) * progressScale)));
+                  // Progress update
+                  listener.updateProgress(new ProgressEvent(
+                      (int) ((conceptCount * 1.0 / totalConceptCount) * progressScale)));
+                }
               }
             }
           }
@@ -443,16 +462,46 @@ public final class CodeSystemLoaderUtil {
   }
 
   /**
+   * Find terminology by CodeSystem URL and version.
+   *
+   * @param service the service
+   * @param uri the CodeSystem.url
+   * @param version the version
+   * @return matching terminology or null
+   * @throws Exception the exception
+   */
+  private static Terminology findTerminologyByUri(final EntityRepositoryService service,
+    final String uri, final String version) throws Exception {
+    if (StringUtility.isEmpty(uri)) {
+      return null;
+    }
+    String versionToLookup = version;
+    final SearchParameters searchParams = new SearchParameters();
+    // Do not use version:* — escapeQuery turns * into a literal and misses versionless CS rows
+    if (versionToLookup == null || versionToLookup.isEmpty() || "*".equals(versionToLookup)) {
+      searchParams.setQuery("uri:" + StringUtility.escapeQuery(uri));
+    } else {
+      searchParams.setQuery(StringUtility.composeQuery("AND",
+          "uri:" + StringUtility.escapeQuery(uri),
+          "attributes.fhirVersion:" + StringUtility.escapeQuery(versionToLookup)));
+    }
+    final ResultList<Terminology> terminology = service.find(searchParams, Terminology.class);
+    return (terminology.getItems().isEmpty()) ? null : terminology.getItems().get(0);
+  }
+
+  /**
    * Creates the terminology.
    *
    * @param service the service
    * @param root the root
    * @param enablePostLoadComputations the compute tree positions
+   * @param abbreviationOverride optional abbreviation override (null to derive)
    * @return the terminology
    * @throws Exception the exception
    */
   private static Terminology createTerminology(final EntityRepositoryService service,
-    final JsonNode root, final boolean enablePostLoadComputations) throws Exception {
+    final JsonNode root, final boolean enablePostLoadComputations,
+    final String abbreviationOverride) throws Exception {
 
     // Validate that this is a CodeSystem resource
     if (!root.has("resourceType") || !"CodeSystem".equals(root.get("resourceType").asString())) {
@@ -478,13 +527,32 @@ public final class CodeSystemLoaderUtil {
     terminology.setActive(true);
     terminology.setUri(root.path("url").asString());
     terminology.setName(root.path("name").asString());
-    String abbreviation = root.path("title").asString();
+    // Prefer title abbreviation (product convention: LNC, SNOMEDCT_US, …); URL only if title empty
+    String abbreviation = abbreviationOverride;
     if (StringUtility.isEmpty(abbreviation)) {
       abbreviation = StringUtility.deriveTitleFromUrl(terminology.getUri());
     }
     terminology.setAbbreviation(abbreviation);
+    final String contentMode = root.path("content").asString(null);
+    if (!StringUtility.isEmpty(contentMode)) {
+      attributes.put("fhirContent", contentMode);
+    }
+    final String supplements = root.path("supplements").asString(null);
+    if (!StringUtility.isEmpty(supplements)) {
+      attributes.put("fhirSupplements", supplements);
+    }
+    final String originalTitle = root.path("title").asString(null);
+    if (!StringUtility.isEmpty(originalTitle)) {
+      attributes.put("fhirTitle", originalTitle);
+    }
     terminology.setPublisher(root.path("publisher").asString());
     terminology.setVersion(root.path("version").asString());
+    for (final JsonNode property : root.path("property")) {
+      if ("http://hl7.org/fhir/concept-properties#notSelectable"
+          .equals(property.path("uri").asString())) {
+        attributes.put("fhirNotSelectablePropertyCode", property.path("code").asString());
+      }
+    }
     // For SNOMED, set the terminology version to just the base version at the
     // end of the URL
     if (terminology.getUri().contains("snomed") && terminology.getVersion().contains("/")) {
@@ -499,6 +567,15 @@ public final class CodeSystemLoaderUtil {
     // Set terminology attributes
     final JsonNode properties = root.path("property");
     for (final JsonNode property : properties) {
+      final String code = property.path("code").asString();
+      if (code != null && !code.isEmpty()) {
+        if (property.has("type") && !property.path("type").asString("").isEmpty()) {
+          attributes.put("fhirPropType:" + code, property.path("type").asString());
+        }
+        if (property.has("uri") && !property.path("uri").asString("").isEmpty()) {
+          attributes.put("fhirPropUri:" + code, property.path("uri").asString());
+        }
+      }
       final String uri = property.path("uri").asString();
       // [ https:, , terminologyhub.com, model, terminology, attributes,
       // autocomplete ]
@@ -530,6 +607,55 @@ public final class CodeSystemLoaderUtil {
     }
     if (!root.path("compositional").isMissingNode()) {
       attributes.put("fhirCompositional", Boolean.toString(root.path("compositional").asBoolean()));
+    }
+    if (root.has("experimental")) {
+      attributes.put("experimental", Boolean.toString(root.path("experimental").asBoolean()));
+    }
+    if (root.has("status")) {
+      attributes.put("fhirStatus", root.path("status").asString());
+    }
+    if (root.has("language") && !root.path("language").asString("").isEmpty()) {
+      attributes.put("fhirLanguage", root.path("language").asString());
+    }
+    final StringBuilder reservedSpaces = new StringBuilder();
+    for (final JsonNode extension : root.path("extension")) {
+      final String extUrl = extension.path("url").asString("");
+      if (extUrl.endsWith("/structuredefinition-standards-status")
+          && extension.has("valueCode")) {
+        attributes.put("standards-status", extension.path("valueCode").asString());
+      } else if (extUrl.endsWith("/codesystem-supplement-type") && extension.has("valueCode")) {
+        attributes.put("fhirSupplementType", extension.path("valueCode").asString());
+      } else if (extUrl.endsWith("/codesystem-supplement-global")
+          && extension.has("valueBoolean")) {
+        attributes.put("fhirSupplementGlobal",
+            Boolean.toString(extension.path("valueBoolean").asBoolean()));
+      } else if (extUrl.endsWith("/codesystem-reservedCodeSpace")) {
+        String pattern = null;
+        String defaultDisplay = "User-assigned";
+        final JsonNode nested = extension.get("extension");
+        if (nested != null && nested.isArray()) {
+          for (final JsonNode nest : nested) {
+            final String nestUrl = nest.path("url").asString("");
+            if ("reservedCodeSpace".equals(nestUrl) || nestUrl.endsWith("/reservedCodeSpace")) {
+              pattern = nest.path("valueString").asString(null);
+            } else if ("default-display".equals(nestUrl) || nestUrl.endsWith("/default-display")) {
+              final String dd = nest.path("valueString").asString(null);
+              if (dd != null && !dd.isEmpty()) {
+                defaultDisplay = dd;
+              }
+            }
+          }
+        }
+        if (pattern != null && !pattern.isEmpty()) {
+          if (reservedSpaces.length() > 0) {
+            reservedSpaces.append('\n');
+          }
+          reservedSpaces.append(pattern).append('\t').append(defaultDisplay);
+        }
+      }
+    }
+    if (reservedSpaces.length() > 0) {
+      attributes.put("fhirReservedCodeSpaces", reservedSpaces.toString());
     }
     attributes.put("fhirVersion", root.path("version").asString());
     attributes.put(Terminology.Attributes.treePositions.property(),
@@ -666,6 +792,8 @@ public final class CodeSystemLoaderUtil {
     final List<Definition> definitions = createDefinitions(terminology, concept, conceptNode);
     concept.getDefinitions().addAll(definitions);
 
+    applyConceptExtensions(concept, conceptNode);
+
     // Process common properties
     final JsonNode properties = conceptNode.path("property");
     for (final JsonNode property : properties) {
@@ -676,6 +804,14 @@ public final class CodeSystemLoaderUtil {
         value = property.path("valueString").asString();
       } else if (property.has("valueBoolean")) {
         value = property.path("valueBoolean").asString();
+      } else if (property.has("valueInteger")) {
+        value = property.path("valueInteger").asString();
+      } else if (property.has("valueDecimal")) {
+        value = property.path("valueDecimal").asString();
+      } else if (property.has("valueDateTime")) {
+        value = property.path("valueDateTime").asString();
+      } else if (property.has("valueDate")) {
+        value = property.path("valueDate").asString();
       }
 
       // Handle * properties with valueCoding
@@ -706,6 +842,12 @@ public final class CodeSystemLoaderUtil {
             final ConceptPropertyValueCoding entry = new ConceptPropertyValueCoding();
             entry.setPropertyCode(code);
             entry.setValueCode(codingCode);
+            if (valueCoding.has("system") && !valueCoding.path("system").asString("").isEmpty()) {
+              entry.setValueSystem(valueCoding.path("system").asString());
+            }
+            if (valueCoding.has("version") && !valueCoding.path("version").asString("").isEmpty()) {
+              entry.setValueVersion(valueCoding.path("version").asString());
+            }
             if (valueCoding.has("display")) {
               entry.setValueDisplay(valueCoding.path("display").asString());
             }
@@ -745,22 +887,47 @@ public final class CodeSystemLoaderUtil {
       else if ("status".equals(code)) {
         if (property.has("valueCode")) {
           final String statusCode = property.path("valueCode").asString();
-          concept.setActive("active".equalsIgnoreCase(statusCode));
-          if (!ServerModeUtility.isRegenstriefImportMode()) {
+          // Only FHIR concept-properties#status values drive Concept.active
+          if (isFhirConceptStatusCode(statusCode)
+              && !"deprecated".equalsIgnoreCase(statusCode)) {
+            concept.setActive("active".equalsIgnoreCase(statusCode));
+          }
+          // Regenstrief LOINC uses uppercase STATUS; suppress lowercase status only for LOINC
+          if (!suppressLoincStatusAttribute(terminology)) {
             concept.getAttributes().put("status", statusCode);
           }
         } else if (value != null) {
-          concept.setActive("active".equalsIgnoreCase(value) || Boolean.parseBoolean(value));
-          if (!ServerModeUtility.isRegenstriefImportMode()) {
+          if (isFhirConceptStatusCode(value)) {
+            concept.setActive("active".equalsIgnoreCase(value));
+          } else if (Boolean.parseBoolean(value) || "false".equalsIgnoreCase(value)) {
+            concept.setActive(Boolean.parseBoolean(value));
+          }
+          if (!suppressLoincStatusAttribute(terminology)) {
             concept.getAttributes().put("status", value);
           }
         }
+      }
+      else if ("inactive".equals(code)) {
+        // FHIR concept-properties#inactive → Concept.active + status=inactive for expand
+        if (Boolean.parseBoolean(value)) {
+          concept.setActive(false);
+          if (!concept.getAttributes().containsKey("status")) {
+            concept.getAttributes().put("status", "inactive");
+          }
+        }
+        concept.getAttributes().put("inactive", value == null ? "true" : value);
       }
       else if ("active".equals(code)) {
         // active flag already set from cacheConcept
         if (value != null) {
           concept.getAttributes().put("active", value);
         }
+      }
+      else if (code.equals(terminology.getAttributes().get("fhirNotSelectablePropertyCode"))
+          || ("notSelectable".equals(code)
+              && !terminology.getAttributes().containsKey("fhirPropUri:notSelectable"))) {
+        concept.getAttributes().put(code, value);
+        concept.getAttributes().put("fhirNotSelectable", value);
       }
       // redirect defined
       else if ("sufficientlyDefined".equals(code)) {
@@ -781,12 +948,68 @@ public final class CodeSystemLoaderUtil {
         concept.getAttributes().put(code, value);
       }
       else if (property.has("valueCode")) {
-        concept.getAttributes().put(code, property.path("valueCode").asString());
+        final String newVal = property.path("valueCode").asString();
+        final String existing = concept.getAttributes().get(code);
+        if (existing == null || existing.isEmpty()) {
+          concept.getAttributes().put(code, newVal);
+        } else if (!existing.equals(newVal)) {
+          // Preserve repeating CodeSystem.concept.property values (filter matches any)
+          final String sep = "\u001f";
+          if (!(sep + existing + sep).contains(sep + newVal + sep)) {
+            concept.getAttributes().put(code, existing + sep + newVal);
+          }
+        }
       }
 
     }
 
     return concept;
+  }
+
+  /**
+   * Stores FHIR concept extensions used by expand/lookup (order, status, rendering).
+   *
+   * @param concept the concept
+   * @param conceptNode the concept JSON
+   */
+  private static void applyConceptExtensions(final Concept concept, final JsonNode conceptNode) {
+    if (concept == null || conceptNode == null || !conceptNode.has("extension")) {
+      return;
+    }
+    for (final JsonNode extension : conceptNode.get("extension")) {
+      final String url = extension.path("url").asString(null);
+      if (url == null || url.isEmpty()) {
+        continue;
+      }
+      if (url.endsWith("/codesystem-conceptOrder") || url.endsWith("/conceptOrder")) {
+        if (extension.has("valueInteger")) {
+          concept.getAttributes().put("order", extension.path("valueInteger").asString());
+        } else if (extension.has("valueDecimal")) {
+          concept.getAttributes().put("order", extension.path("valueDecimal").asString());
+        }
+      } else if (url.endsWith("/structuredefinition-standards-status")) {
+        final String status = extension.path("valueCode").asString(null);
+        if (status != null && !status.isEmpty()) {
+          concept.getAttributes().put("status", status);
+          // deprecated is still an active code with a status property; retired/inactive are not
+          if ("retired".equalsIgnoreCase(status) || "inactive".equalsIgnoreCase(status)) {
+            concept.setActive(false);
+          }
+        }
+      } else if (url.endsWith("/rendering-style") && extension.has("valueString")) {
+        concept.getAttributes().put("fhirRenderingStyle", extension.path("valueString").asString());
+      } else if (url.endsWith("/rendering-xhtml") && extension.has("valueString")) {
+        concept.getAttributes().put("fhirRenderingXhtml", extension.path("valueString").asString());
+      } else if (url.endsWith("/codesystem-label") && extension.has("valueString")) {
+        concept.getAttributes().put("fhirLabel", extension.path("valueString").asString());
+      } else if (url.endsWith("/itemWeight")) {
+        if (extension.has("valueDecimal")) {
+          concept.getAttributes().put("fhirItemWeight", extension.path("valueDecimal").asString());
+        } else if (extension.has("valueInteger")) {
+          concept.getAttributes().put("fhirItemWeight", extension.path("valueInteger").asString());
+        }
+      }
+    }
   }
 
   /**
@@ -883,9 +1106,10 @@ public final class CodeSystemLoaderUtil {
    *
    * @param conceptNode the concept node
    * @param cache the cache
+   * @return the number of cached concepts
    * @throws Exception the exception
    */
-  private static void cacheConcept(final JsonNode conceptNode, final TerminologyCache cache)
+  private static int cacheConcept(final JsonNode conceptNode, final TerminologyCache cache)
     throws Exception {
 
     // active/defined/name/par/chd
@@ -893,6 +1117,8 @@ public final class CodeSystemLoaderUtil {
     final Concept concept = new Concept();
     concept.setCode(conceptNode.path("code").asString());
     concept.setName(conceptNode.path("display").asString());
+    // FHIR default: active unless a property overrides
+    concept.setActive(true);
     // Process common properties
     final JsonNode properties = conceptNode.path("property");
     for (final JsonNode property : properties) {
@@ -909,10 +1135,22 @@ public final class CodeSystemLoaderUtil {
       if ("active".equals(code)) {
         concept.setActive(Boolean.valueOf(value));
       }
+      // FHIR concept-properties#inactive
+      else if ("inactive".equals(code) && Boolean.parseBoolean(value)) {
+        concept.setActive(false);
+        concept.getAttributes().put("status", "inactive");
+        concept.getAttributes().put("inactive", value);
+      }
       // FHIR standard status (valueCode active/inactive) drives concept active flag
       else if ("status".equals(code) && property.has("valueCode")) {
         final String statusCode = property.path("valueCode").asString();
-        concept.setActive("active".equalsIgnoreCase(statusCode));
+        if (isFhirConceptStatusCode(statusCode)) {
+          // deprecated stays active for ValueSet activeOnly (inactive/retired only)
+          if (!"deprecated".equalsIgnoreCase(statusCode)) {
+            concept.setActive("active".equalsIgnoreCase(statusCode));
+          }
+        }
+        concept.getAttributes().put("status", statusCode);
       }
       // redirect defined
       else if ("sufficientlyDefined".equals(code)) {
@@ -926,13 +1164,20 @@ public final class CodeSystemLoaderUtil {
         concept.setDefined("900000000000073002".equals(value));
         concept.getAttributes().put(code, value);
       }
-      // Cache parent/child relationship here
-      else if ("parent".equals(code)) {
+      // Cache parent/child relationship here (code "parent"/"child" or CS property URI #parent/#child)
+      else if (cache.isParentPropertyCode(code)) {
         if (property.has("valueCoding") && property.get("valueCoding").has("code")) {
           cache.addParChd(property.get("valueCoding").get("code").asString(),
               conceptNode.path("code").asString());
         } else if (property.has("valueCode")) {
           cache.addParChd(property.get("valueCode").asString(), conceptNode.path("code").asString());
+        }
+      } else if (cache.isChildPropertyCode(code)) {
+        if (property.has("valueCoding") && property.get("valueCoding").has("code")) {
+          cache.addParChd(conceptNode.path("code").asString(),
+              property.get("valueCoding").get("code").asString());
+        } else if (property.has("valueCode")) {
+          cache.addParChd(conceptNode.path("code").asString(), property.get("valueCode").asString());
         }
       }
       // LOINC panel membership: relationship to LG code means concept is a panel member
@@ -946,6 +1191,56 @@ public final class CodeSystemLoaderUtil {
       }
     }
     cache.addConcept(concept);
+    int count = 1;
+    for (final JsonNode childNode : conceptNode.path("concept")) {
+      cache.addParChd(concept.getCode(), childNode.path("code").asString());
+      count += cacheConcept(childNode, cache);
+    }
+    return count;
+  }
+
+  /**
+   * Flattens a FHIR concept tree.
+   *
+   * @param conceptNode the root concept node
+   * @return the concepts in depth-first order
+   */
+  private static List<JsonNode> flattenConcepts(final JsonNode conceptNode) {
+    final List<JsonNode> concepts = new ArrayList<>();
+    concepts.add(conceptNode);
+    for (final JsonNode childNode : conceptNode.path("concept")) {
+      concepts.addAll(flattenConcepts(childNode));
+    }
+    return concepts;
+  }
+
+  /**
+   * Whether a status property value is a FHIR concept-properties#status code that drives
+   * {@link Concept#setActive(Boolean)}.
+   *
+   * @param statusCode the status code
+   * @return true for active/inactive/retired/deprecated
+   */
+  private static boolean isFhirConceptStatusCode(final String statusCode) {
+    if (statusCode == null || statusCode.isEmpty()) {
+      return false;
+    }
+    return "active".equalsIgnoreCase(statusCode) || "inactive".equalsIgnoreCase(statusCode)
+        || "retired".equalsIgnoreCase(statusCode) || "deprecated".equalsIgnoreCase(statusCode);
+  }
+
+  /**
+   * Whether to omit lowercase FHIR {@code status} on concept attributes (Regenstrief LOINC only).
+   *
+   * @param terminology the terminology being loaded
+   * @return true when Regenstrief mode is loading a LOINC terminology
+   */
+  private static boolean suppressLoincStatusAttribute(final Terminology terminology) {
+    if (!ServerModeUtility.isRegenstriefImportMode() || terminology == null) {
+      return false;
+    }
+    final String uri = terminology.getUri();
+    return uri != null && uri.contains(LoincConstants.LOINC_URI);
   }
 
   /**
@@ -979,26 +1274,31 @@ public final class CodeSystemLoaderUtil {
       final String propertyType =
           propertyNode.has("code") ? propertyNode.path("code").asString() : "";
 
-      if ("parent".equals(propertyType)) {
+      if (terminologyCache.isParentPropertyCode(propertyType)
+          || terminologyCache.isChildPropertyCode(propertyType)) {
         final ConceptRelationship relationship =
             createRelationship(propertyNode, concept, terminology, terminologyCache);
         // Track parent-child relationship using thread-safe collections
         final JsonNode valueCoding = propertyNode.path("valueCoding");
         final JsonNode valueCode = propertyNode.path("valueCode");
-        final String parentCode;
+        final String relatedCode;
         if (!valueCoding.isMissingNode() && valueCoding.has("code")) {
-          parentCode = valueCoding.path("code").asString();
+          relatedCode = valueCoding.path("code").asString();
         } else if (!valueCode.isMissingNode()) {
-          parentCode = valueCode.asString();
+          relatedCode = valueCode.asString();
         } else {
-          parentCode = null;
+          relatedCode = null;
         }
-        if (parentCode != null) {
-          terminologyCache.addParChd(parentCode, concept.getCode());
+        if (relatedCode != null) {
+          if (terminologyCache.isParentPropertyCode(propertyType)) {
+            terminologyCache.addParChd(relatedCode, concept.getCode());
+          } else {
+            terminologyCache.addParChd(concept.getCode(), relatedCode);
+          }
         } else {
           throw FhirUtilityR4.exception(
-              "Unexpected inability to determine parent code = " + propertyNode, IssueType.INVALID,
-              HttpServletResponse.SC_EXPECTATION_FAILED);
+              "Unexpected inability to determine hierarchy code = " + propertyNode,
+              IssueType.INVALID, HttpServletResponse.SC_EXPECTATION_FAILED);
         }
 
         relationships.add(relationship);
@@ -1014,6 +1314,32 @@ public final class CodeSystemLoaderUtil {
 
     }
     return relationships;
+  }
+
+  /**
+   * Registers CodeSystem.property codes whose URI is the standard parent/child hierarchy URI
+   * (e.g. {@code subsumedBy} with {@code concept-properties#parent}).
+   *
+   * @param root the CodeSystem root
+   * @param cache the terminology cache
+   */
+  private static void registerHierarchyPropertyCodes(final JsonNode root,
+    final TerminologyCache cache) {
+    if (root == null || cache == null) {
+      return;
+    }
+    for (final JsonNode property : root.path("property")) {
+      final String code = property.path("code").asString(null);
+      final String uri = property.path("uri").asString("");
+      if (code == null || code.isEmpty()) {
+        continue;
+      }
+      if (CodeSystemMetadataProperty.FHIR_CONCEPT_PROPERTY_URI_PARENT.equals(uri)) {
+        cache.addParentPropertyCode(code);
+      } else if (CodeSystemMetadataProperty.FHIR_CONCEPT_PROPERTY_URI_CHILD.equals(uri)) {
+        cache.addChildPropertyCode(code);
+      }
+    }
   }
 
   /**
@@ -1136,6 +1462,19 @@ public final class CodeSystemLoaderUtil {
 
     final String language = designation.path("language").asString();
     term.getLocaleMap().put(language, false);
+
+    final JsonNode designationExtensions = designation.path("extension");
+    if (designationExtensions.isArray()) {
+      for (final JsonNode dext : designationExtensions) {
+        final String durl = dext.path("url").asString("");
+        if (durl.endsWith("/coding-sctdescid") && dext.has("valueId")) {
+          term.getAttributes().put("sctdescid", dext.path("valueId").asString());
+        } else if (durl.endsWith("/structuredefinition-standards-status")
+            && dext.has("valueCode")) {
+          term.getAttributes().put("standardsStatus", dext.path("valueCode").asString());
+        }
+      }
+    }
 
     // Set component ID if available
     final String componentId = designation.path("id").asString(null);
