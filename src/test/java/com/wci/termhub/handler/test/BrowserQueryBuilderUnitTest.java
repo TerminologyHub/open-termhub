@@ -34,6 +34,9 @@ public class BrowserQueryBuilderUnitTest {
     queryBuilder = new BrowserQueryBuilder();
   }
 
+  /**
+   * Test build query includes stem and norm.
+   */
   @Test
   public void testBuildQueryIncludesStemAndNorm() {
     final String q = queryBuilder.buildQuery("heart-attack (acute), stage-3");
@@ -44,10 +47,13 @@ public class BrowserQueryBuilderUnitTest {
     assertTrue(q.contains("*"));
   }
 
+  /**
+   * Test is code detection.
+   */
   @Test
   public void testIsCodeDetection() {
     for (final String s : Arrays.asList("43189234", "C48123", "XE8CT", "PA007", "I51.2", "A01.5XXA",
-        "10234-1", "HGNC:12345")) {
+        "10234-1", "HGNC:12345", "v2-0368-UN")) {
       assertTrue(queryBuilder.isCode(s), "isCode should return true for " + s);
     }
   }
