@@ -120,8 +120,8 @@ public class WildcardQueryBuilder implements QueryBuilder {
     return
     // 43189234, C48123, XE8CT, PA007
     query.matches("[\\dA-Z]+")
-        // 10234-1, A01.5XXA, I51.2, 1C61.3Y
-        || query.matches("[\\dA-Z]+[\\-.][\\dA-Z]+")
+        // 10234-1, A01.5XXA, I51.2, 1C61.3Y, v2-0368-UN
+        || query.matches("[\\dA-Za-z]+([\\-.][\\dA-Za-z]+)+")
         // HGNC:12345
         || query.matches("[A-Z]+\\:\\d+");
 
@@ -138,8 +138,8 @@ public class WildcardQueryBuilder implements QueryBuilder {
     return
     // 43189234, c48123, xe8ct, pa007
     query.matches("[\\da-z]+")
-        // 10234-1, a01.5xxa, i51.2, 1cC61.3y
-        || query.matches("[\\da-z]+[\\-.][\\da-z]+")
+        // 10234-1, a01.5xxa, i51.2, 1cc61.3y, v2-0368-un
+        || query.matches("[\\da-z]+([\\-.][\\da-z]+)+")
         // hgnc:12345
         || query.matches("[a-z]+\\:\\d+");
 
