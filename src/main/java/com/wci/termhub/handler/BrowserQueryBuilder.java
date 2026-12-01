@@ -163,14 +163,17 @@ public class BrowserQueryBuilder implements QueryBuilder {
    */
   public boolean isCode(final String query) {
 
-    //
     return
     // 43189234, C48123, XE8CT, PA007
-    query.matches("[\\dA-Z]+")
+    query.replaceFirst("\\*$", "").matches("[\\dA-Z]+")
         // 10234-1, A01.5XXA, I51.2, 1C61.3Y
         || query.matches("[\\dA-Z]+[\\-.][\\dA-Z]+")
         // HGNC:12345
         || query.matches("[A-Z]+\\:\\d+");
+
+    // N/A: because these are not individual terminologies in here
+    // HL7FHIR-R4: software-system-type-codes-evaluation
+    // HL7FHIR-R5: v2-0368-UN
 
   }
 
@@ -184,17 +187,21 @@ public class BrowserQueryBuilder implements QueryBuilder {
 
     return
     // 43189234, c48123, xe8ct, pa007
-    query.matches("[\\da-z]+")
+    query.replaceFirst("\\*$", "").matches("[\\da-z]+")
         // 10234-1, a01.5xxa, i51.2, 1cC61.3y
         || query.matches("[\\da-z]+[\\-.][\\da-z]+")
         // hgnc:12345
         || query.matches("[a-z]+\\:\\d+");
 
+    // N/A: because these are not individual terminologies in here
+    // HL7FHIR-R4: software-system-type-codes-evaluation
+    // HL7FHIR-R5: v2-0368-UN
+
   }
 
   /**
-   * Returns true if the query is a single token (no whitespace) containing multiple colons.
-   * This commonly occurs in LOINC-style names and should not be treated as a fielded query.
+   * Returns true if the query is a single token (no whitespace) containing multiple colons. This
+   * commonly occurs in LOINC-style names and should not be treated as a fielded query.
    *
    * @param query the query
    * @return true, if single token with multiple colons
