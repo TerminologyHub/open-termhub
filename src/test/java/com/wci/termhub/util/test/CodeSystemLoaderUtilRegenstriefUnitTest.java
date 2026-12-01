@@ -9,6 +9,7 @@
  */
 package com.wci.termhub.util.test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -132,6 +133,26 @@ public class CodeSystemLoaderUtilRegenstriefUnitTest extends AbstractServerTest 
     assertTrue(concept.getActive());
     assertFalse(concept.getAttributes().containsKey("status"));
     assertTrue(concept.getAttributes().containsKey("STATUS"));
+  }
+
+  /**
+   * Regenstrief mode still persists FHIR status on non-LOINC CodeSystems.
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  public void testNonLoincPersistsStatusInRegenstriefMode() throws Exception {
+    final ClassPathResource sourceResource =
+        new ClassPathResource("data/ecosystem/codesystem-simple.json");
+    CodeSystemLoaderUtil.loadCodeSystem(searchService, sourceResource.getFile(), false,
+        CodeSystem.class, new DefaultProgressListener());
+
+    final Concept concept = TerminologyUtility.getConcept(searchService, "Simple Test Code System",
+        "FHIR Project", "0.1.0", "code2");
+
+    assertNotNull(concept);
+    assertEquals(Boolean.FALSE, concept.getActive());
+    assertEquals("retired", concept.getAttributes().get("status"));
   }
 
   /**

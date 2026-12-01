@@ -487,7 +487,9 @@ public class LoincValueSetR4UnitTest extends AbstractFhirR4ServerTest {
   @Test
   public void testValidateCodeInLllgValueSet() throws Exception {
     final Parameters params = provider.validateCodeImplicit(request, details,
-        new UriType(LL_VS_URL), null, new CodeType(LOINC_CODE_IN_LL), null, null, null, null, null);
+        new UriType(LL_VS_URL), null, null, new CodeType(LOINC_CODE_IN_LL),
+        new UriType("http://loinc.org"), null, null, null, null, null, null, null, null, null,
+        null, null, null, null, null, null);
     assertNotNull(params);
     final Parameters.ParametersParameterComponent resultParam = params.getParameter().stream()
         .filter(p -> "result".equals(p.getName())).findFirst().orElse(null);
@@ -510,7 +512,8 @@ public class LoincValueSetR4UnitTest extends AbstractFhirR4ServerTest {
   public void testValidateCodeInLgValueSetById() throws Exception {
     final String lgId = "LG51029-3";
     final Parameters params = provider.validateCodeInstance(request, details, new IdType(lgId),
-        null, null, new CodeType(lgId), null, null, null, null, null);
+        null, null, new CodeType(lgId), null, null, null, null, null, null, null, null, null, null,
+        null, null);
     assertNotNull(params);
     final Parameters.ParametersParameterComponent resultParam = params.getParameter().stream()
         .filter(p -> "result".equals(p.getName())).findFirst().orElse(null);
@@ -572,7 +575,8 @@ public class LoincValueSetR4UnitTest extends AbstractFhirR4ServerTest {
   @Test
   public void testValidateCodeInLg47PanelMember() throws Exception {
     final Parameters params = provider.validateCodeInstance(request, details, new IdType("LG47-3"),
-        null, null, new CodeType("104063-3"), null, null, null, null, null);
+        null, null, new CodeType("104063-3"), null, null, null, null, null, null, null, null, null,
+        null, null, null);
     final Parameters.ParametersParameterComponent resultParam = params.getParameter().stream()
         .filter(p -> "result".equals(p.getName())).findFirst().orElse(null);
     assumeTrue(resultParam != null && resultParam.getValue() instanceof BooleanType,

@@ -152,7 +152,8 @@ public class FHIRMetadataProviderR4 extends ServerCapabilityStatementProvider {
           capabilityStatement.setUrl(serverBase + "/metadata");
         }
         capabilityStatement.setVersion(version);
-        capabilityStatement.setName("Open Termhub R4 FHIR Terminology Server");
+        // name is a FHIR token (ecosystem $token$); title may contain spaces
+        capabilityStatement.setName("OpenTermhubR4");
         capabilityStatement.setTitle("Open Termhub R4 FHIR Terminology Server");
         capabilityStatement.setStatus(Enumerations.PublicationStatus.ACTIVE);
         capabilityStatement.setExperimental(false);

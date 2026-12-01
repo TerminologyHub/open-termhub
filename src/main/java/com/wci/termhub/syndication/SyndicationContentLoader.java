@@ -36,6 +36,7 @@ import tools.jackson.core.JsonParser;
 import tools.jackson.core.JsonToken;
 import tools.jackson.databind.JsonNode;
 import com.wci.termhub.algo.DefaultProgressListener;
+import com.wci.termhub.algo.MarkLatestRunner;
 import com.wci.termhub.lucene.LuceneDataAccess;
 import com.wci.termhub.model.Mapset;
 import com.wci.termhub.model.ResultList;
@@ -79,7 +80,7 @@ public class SyndicationContentLoader {
 
   /** The mark latest runner. */
   @Autowired
-  private com.wci.termhub.algo.MarkLatestRunner markLatestRunner;
+  private MarkLatestRunner markLatestRunner;
 
   /**
    * Load syndication content from downloaded files.

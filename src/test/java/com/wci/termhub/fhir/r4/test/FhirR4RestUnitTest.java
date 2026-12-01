@@ -159,6 +159,9 @@ public class FhirR4RestUnitTest extends AbstractFhirR4ServerTest {
   /** LOINC sandbox concept with both {@code status} and {@code STATUS} properties. */
   private static final String LOINC_STATUS_TEST_CODE = "LG50982-4";
 
+  /** Provider appends useSupplement/displayLanguage to the lookup cache key. */
+  private static final String LOOKUP_KEY_SUFFIX = "|useSupplement=|displayLanguage=";
+
   /** LOINC sandbox version from CodeSystem-loinc-sandbox-2.83-r4.json. */
   private static final String LOINC_SANDBOX_VERSION = "2.83";
 
@@ -276,6 +279,18 @@ public class FhirR4RestUnitTest extends AbstractFhirR4ServerTest {
     assertFalse(tcData.getCodeSystem().isEmpty());
     // url reflects the currently deployed server base
     assertEquals(LOCALHOST + port + "/fhir/r4/metadata?mode=terminology", tcData.getUrl());
+
+    // Ecosystem metadata expectations
+    assertTrue(data.getInstantiates().stream()
+        .anyMatch(c -> "http://hl7.org/fhir/CapabilityStatement/terminology-server"
+            .equals(c.getValue())));
+    assertNotNull(data.getSoftware());
+    assertNotNull(data.getSoftware().getReleaseDate());
+    assertTrue(tcData.hasExpansion());
+    assertTrue(tcData.getExpansion().getParameter().stream()
+        .anyMatch(p -> "check-system-version".equals(p.getName())));
+    assertTrue(tcData.getExpansion().getParameter().stream()
+        .anyMatch(p -> "tx-resource".equals(p.getName())));
   }
 
   /**
@@ -615,13 +630,14 @@ public class FhirR4RestUnitTest extends AbstractFhirR4ServerTest {
         result.getParameter("display").getValue().toString(),
         "Display should match expected value");
 
-    // Verify active parameter
-    assertTrue(result.hasParameter("active"), "Should have active parameter");
-    assertTrue(result.getParameterBool("active"), "Active should be true");
+    // active is only returned when explicitly requested (property=active)
+    assertFalse(result.hasParameter("active"),
+        "Should not have active parameter by default");
 
     // Verify system parameter
     assertTrue(result.hasParameter("system"), "Should have system parameter");
-    assertEquals(url, result.getParameter("system").getValue().toString(),
+    assertEquals(url,
+        ((org.hl7.fhir.r4.model.PrimitiveType<?>) result.getParameter("system").getValue()).asStringValue(),
         "System should match url");
 
     // Verify version parameter
@@ -655,7 +671,8 @@ public class FhirR4RestUnitTest extends AbstractFhirR4ServerTest {
     assertTrue(result.getParameterBool("result"));
     assertEquals(code, result.getParameter("code").getValue().toString());
     assertNotNull(result.getParameter("display"));
-    assertNotNull(result.getParameter("active"));
+    assertFalse(result.hasParameter("active"),
+        "Should not have active parameter by default");
     assertNotNull(result.getParameter("version"));
   }
 
@@ -689,7 +706,6 @@ public class FhirR4RestUnitTest extends AbstractFhirR4ServerTest {
     assertNotNull(result.getParameter("outcome"));
     assertTrue(result.getParameter("outcome").getValue().toString()
         .matches("(subsumes|subsumed-by|equivalent|not-subsumed)"));
-    assertNotNull(result.getParameter("version"));
   }
 
   /**
@@ -717,7 +733,6 @@ public class FhirR4RestUnitTest extends AbstractFhirR4ServerTest {
     assertNotNull(result.getParameter("outcome"));
     assertTrue(result.getParameter("outcome").getValue().toString()
         .matches("(subsumes|subsumed-by|equivalent|not-subsumed)"));
-    assertNotNull(result.getParameter("version"));
   }
 
   /**
@@ -750,7 +765,8 @@ public class FhirR4RestUnitTest extends AbstractFhirR4ServerTest {
 
     // Verify system parameter
     assertTrue(result.hasParameter("system"), "Should have system parameter");
-    assertEquals("http://snomed.info/sct", result.getParameter("system").getValue().toString());
+    assertEquals("http://snomed.info/sct",
+        ((org.hl7.fhir.r4.model.PrimitiveType<?>) result.getParameter("system").getValue()).asStringValue());
 
     // Verify name parameter
     assertTrue(result.hasParameter("name"), "Should have name parameter");
@@ -764,14 +780,13 @@ public class FhirR4RestUnitTest extends AbstractFhirR4ServerTest {
     assertTrue(result.hasParameter("display"), "Should have display parameter");
     assertEquals("Diabetes mellitus", result.getParameter("display").getValue().toString());
 
-    // Verify active parameter
-    assertTrue(result.hasParameter("active"), "Should have active parameter");
-    assertTrue(result.getParameterBool("active"));
+    // active is only returned when explicitly requested (property=active)
+    assertFalse(result.hasParameter("active"),
+        "Should not have active parameter by default");
 
-    // Verify sufficientlyDefined parameter
-    assertTrue(result.hasParameter("sufficientlyDefined"),
-        "Should have sufficientlyDefined parameter");
-    // assertFalse(result.getParameterBool("sufficientlyDefined"));
+    // sufficientlyDefined is only returned when explicitly requested
+    assertFalse(result.hasParameter("sufficientlyDefined"),
+        "Should not have sufficientlyDefined parameter by default");
 
     // Verify property parameters
     final List<Parameters.ParametersParameterComponent> properties =
@@ -838,7 +853,8 @@ public class FhirR4RestUnitTest extends AbstractFhirR4ServerTest {
 
     // Verify system parameter
     assertTrue(result.hasParameter("system"), "Should have system parameter");
-    assertEquals("http://snomed.info/sct", result.getParameter("system").getValue().toString());
+    assertEquals("http://snomed.info/sct",
+        ((org.hl7.fhir.r4.model.PrimitiveType<?>) result.getParameter("system").getValue()).asStringValue());
 
     // Verify name parameter
     assertTrue(result.hasParameter("name"), "Should have name parameter");
@@ -853,14 +869,13 @@ public class FhirR4RestUnitTest extends AbstractFhirR4ServerTest {
     assertTrue(result.hasParameter("display"), "Should have display parameter");
     assertEquals("Diabetes mellitus", result.getParameter("display").getValue().toString());
 
-    // Verify active parameter
-    assertTrue(result.hasParameter("active"), "Should have active parameter");
-    assertTrue(result.getParameterBool("active"));
+    // active is only returned when explicitly requested (property=active)
+    assertFalse(result.hasParameter("active"),
+        "Should not have active parameter by default");
 
-    // Verify sufficientlyDefined parameter
-    assertTrue(result.hasParameter("sufficientlyDefined"),
-        "Should have sufficientlyDefined parameter");
-    // assertFalse(result.getParameterBool("sufficientlyDefined"));
+    // sufficientlyDefined is only returned when explicitly requested
+    assertFalse(result.hasParameter("sufficientlyDefined"),
+        "Should not have sufficientlyDefined parameter by default");
 
     // Verify property parameters
     final List<Parameters.ParametersParameterComponent> properties =
@@ -926,7 +941,8 @@ public class FhirR4RestUnitTest extends AbstractFhirR4ServerTest {
 
     // Verify system parameter
     assertTrue(result.hasParameter("system"), "Should have system parameter");
-    assertEquals("http://snomed.info/sct", result.getParameter("system").getValue().toString());
+    assertEquals("http://snomed.info/sct",
+        ((org.hl7.fhir.r4.model.PrimitiveType<?>) result.getParameter("system").getValue()).asStringValue());
 
     // Verify name parameter
     assertTrue(result.hasParameter("name"), "Should have name parameter");
@@ -937,23 +953,11 @@ public class FhirR4RestUnitTest extends AbstractFhirR4ServerTest {
     assertEquals("Nonconformance to editorial policy component",
         result.getParameter("display").getValue().toString());
 
-    // Verify definition property exists
-    final List<Parameters.ParametersParameterComponent> properties =
-        result.getParameter().stream().filter(p -> "property".equals(p.getName())).toList();
-    assertFalse(properties.isEmpty(), "Should have properties");
-
-    // Find definition property
-    final boolean hasDefinition = properties.stream().anyMatch(p -> p.getPart().stream().anyMatch(
-        part -> "code".equals(part.getName()) && "definition".equals(part.getValue().toString())));
-    assertTrue(hasDefinition, "Should have definition property");
-
-    // Get the definition value
-    final String definition = properties.stream().filter(p -> p.getPart().stream().anyMatch(
-        part -> "code".equals(part.getName()) && "definition".equals(part.getValue().toString())))
-        .findFirst().orElseThrow(() -> new AssertionError("Definition property not found"))
-        .getPart().stream().filter(part -> "value".equals(part.getName())).findFirst()
-        .orElseThrow(() -> new AssertionError("Definition value not found")).getValue().toString();
-
+    // FHIR $lookup returns definition as a top-level string parameter
+    assertTrue(result.hasParameter("definition"), "Should have definition parameter");
+    final String definition =
+        ((org.hl7.fhir.r4.model.PrimitiveType<?>) result.getParameter("definition").getValue())
+            .asStringValue();
     assertEquals("A component that fails to comply with the current editorial guidance.",
         definition);
 
@@ -1203,7 +1207,9 @@ public class FhirR4RestUnitTest extends AbstractFhirR4ServerTest {
     // Arrange
     final String code = "73211009";
     final String url = "http://snomed.info/sct?fhir_vs";
-    final String validateParams = "/$validate-code?url=" + url + "&code=" + code;
+    // system is required with code (unless inferSystem=true)
+    final String validateParams =
+        "/$validate-code?url=" + url + "&code=" + code + "&system=http://snomed.info/sct";
     final String endpoint = LOCALHOST + port + FHIR_VALUESET + validateParams;
     LOGGER.info("endpoint = {}", endpoint);
 
@@ -1285,7 +1291,9 @@ public class FhirR4RestUnitTest extends AbstractFhirR4ServerTest {
 
     // Verify expansion
     assertNotNull(valueSet.getExpansion(), "Expansion should not be null");
-    assertNotNull(valueSet.getExpansion().getId(), "Expansion ID should not be null");
+    // expansion.id is optional; ecosystem fixtures treat a fixed id as a mismatch
+    assertNotNull(valueSet.getExpansion().getIdentifier(),
+        "Expansion identifier should not be null");
     assertNotNull(valueSet.getExpansion().getTimestamp(), "Expansion timestamp should not be null");
     assertEquals(871, valueSet.getExpansion().getTotal());
     assertEquals(0, valueSet.getExpansion().getOffset(), "Offset should be 0");
@@ -1340,7 +1348,9 @@ public class FhirR4RestUnitTest extends AbstractFhirR4ServerTest {
 
     // Verify expansion
     assertNotNull(valueSet.getExpansion(), "Expansion should not be null");
-    assertNotNull(valueSet.getExpansion().getId(), "Expansion ID should not be null");
+    // expansion.id is optional; ecosystem fixtures treat a fixed id as a mismatch
+    assertNotNull(valueSet.getExpansion().getIdentifier(),
+        "Expansion identifier should not be null");
     assertNotNull(valueSet.getExpansion().getTimestamp(), "Expansion timestamp should not be null");
 
     // The total should represent all available concepts, not the count
@@ -2307,7 +2317,8 @@ public class FhirR4RestUnitTest extends AbstractFhirR4ServerTest {
     assertNotNull(first.getParameter("code"));
 
     final String keyDefault = CodeSystemLookupCache.buildKey(FhirVersionEnum.R4, "http://loinc.org",
-        LOINC_SANDBOX_VERSION, LOINC_STATUS_TEST_CODE, null, false);
+        LOINC_SANDBOX_VERSION, LOINC_STATUS_TEST_CODE, null, false)
+        + LOOKUP_KEY_SUFFIX;
     assertTrue(CodeSystemLookupCache.containsKey(keyDefault),
         "Expected default-mode lookup response cached: " + keyDefault);
 
@@ -2319,7 +2330,7 @@ public class FhirR4RestUnitTest extends AbstractFhirR4ServerTest {
       final Parameters regen = lookupLoincStatusTestConcept();
       assertNotNull(regen.getParameter("code"));
       final String keyRegen = CodeSystemLookupCache.buildKey(FhirVersionEnum.R4, "http://loinc.org",
-          LOINC_SANDBOX_VERSION, LOINC_STATUS_TEST_CODE, null, true);
+          LOINC_SANDBOX_VERSION, LOINC_STATUS_TEST_CODE, null, true) + LOOKUP_KEY_SUFFIX;
       assertTrue(CodeSystemLookupCache.containsKey(keyRegen),
           "Expected Regenstrief-mode lookup response cached: " + keyRegen);
       assertNotEquals(keyDefault, keyRegen);

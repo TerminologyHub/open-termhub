@@ -211,8 +211,13 @@ public final class ConceptMapLoaderUtil {
             HttpServletResponse.SC_BAD_REQUEST);
       }
       mapset.getAttributes().put("fhirSourceUri", source);
+      if (conceptMap.has("group") && !conceptMap.get("group").isEmpty()
+          && conceptMap.get("group").get(0).has("source")) {
+        mapset.getAttributes().put("fhirSourceSystem",
+            conceptMap.get("group").get(0).get("source").asString());
+      }
 
-      // Get "source" - either "sourceUri", or "sourceScopeUri", or group.source
+      // Get "target" - either "targetUri", or "targetScopeUri", or group.target
       final String target;
       if (conceptMap.has("targetUri")) {
         target = conceptMap.get("targetUri").asString();
@@ -227,6 +232,11 @@ public final class ConceptMapLoaderUtil {
             HttpServletResponse.SC_BAD_REQUEST);
       }
       mapset.getAttributes().put("fhirTargetUri", target);
+      if (conceptMap.has("group") && !conceptMap.get("group").isEmpty()
+          && conceptMap.get("group").get(0).has("target")) {
+        mapset.getAttributes().put("fhirTargetSystem",
+            conceptMap.get("group").get(0).get("target").asString());
+      }
 
       if (LOGGER.isDebugEnabled()) {
         LOGGER.debug("Create ConceptMap with source: {} and target:{}", source, target);
@@ -259,6 +269,16 @@ public final class ConceptMapLoaderUtil {
               for (final JsonNode elementNode : groupNode.path("element")) {
                 final String sourceCode = elementNode.path("code").asString();
                 final String sourceName = elementNode.path("display").asString();
+                String sourceComment = null;
+                if (elementNode.has("extension")) {
+                  for (final JsonNode extension : elementNode.get("extension")) {
+                    final String url = extension.path("url").asString();
+                    if (url != null && url.contains("ConceptMap.group.element.comment")
+                        && extension.has("valueString")) {
+                      sourceComment = extension.path("valueString").asString();
+                    }
+                  }
+                }
 
                 // Set source concept
                 final Concept existingFromConcept =
@@ -274,6 +294,25 @@ public final class ConceptMapLoaderUtil {
                   fromConcept.setVersion(mapset.getFromVersion());
                 } else {
                   fromConcept = new ConceptRef(existingFromConcept);
+                }
+
+                // noMap with targets is TermHub export data; keep the targets
+                if (elementNode.path("noMap").asBoolean(false)
+                    && elementNode.path("target").isEmpty()) {
+                  final Mapping noMap = new Mapping();
+                  noMap.setId(UUID.randomUUID().toString());
+                  noMap.setActive(true);
+                  noMap.setMapset(new MapsetRef(mapset.getCode(), mapset.getAbbreviation(),
+                      mapset.getPublisher(), mapset.getVersion()));
+                  noMap.setFrom(fromConcept);
+                  noMap.setTo(new ConceptRef());
+                  noMap.setType("nomap");
+                  if (sourceComment != null) {
+                    noMap.getAttributes().put("sourceComment", sourceComment);
+                  }
+                  mappingBatch.add(noMap);
+                  mappingCount++;
+                  continue;
                 }
 
                 for (final JsonNode targetNode : elementNode.path("target")) {
@@ -316,6 +355,13 @@ public final class ConceptMapLoaderUtil {
                     mapping.setType(targetNode.path("equivalence").asString());
                   } else {
                     mapping.setType(targetNode.path("relationship").asString());
+                  }
+                  if (sourceComment != null) {
+                    mapping.getAttributes().put("sourceComment", sourceComment);
+                  }
+                  if (targetNode.has("comment")) {
+                    mapping.getAttributes().put("targetComment",
+                        targetNode.path("comment").asString());
                   }
 
                   // Set mapping attributes from extensions
@@ -388,6 +434,30 @@ public final class ConceptMapLoaderUtil {
       mapset.getAttributes().put("loaded", "true");
       if (isSyndicated != null && isSyndicated) {
         mapset.getAttributes().put("syndicated", "true");
+      }
+      // Re-apply group-level FHIR attrs (incl. unmapped) lost across re-fetch
+      if (conceptMap.has("group") && conceptMap.get("group").isArray()
+          && !conceptMap.get("group").isEmpty()) {
+        final JsonNode group0 = conceptMap.get("group").get(0);
+        if (group0.has("source")) {
+          mapset.getAttributes().put("fhirSourceSystem", group0.get("source").asString());
+        }
+        if (group0.has("target")) {
+          mapset.getAttributes().put("fhirTargetSystem", group0.get("target").asString());
+        }
+        storeUnmappedAttributes(mapset, group0);
+      }
+      if (conceptMap.has("sourceUri")) {
+        mapset.getAttributes().put("fhirSourceUri", conceptMap.get("sourceUri").asString());
+      } else if (conceptMap.has("sourceScopeUri")) {
+        mapset.getAttributes().put("fhirSourceUri", conceptMap.get("sourceScopeUri").asString()
+            .replaceFirst("\\?fhir_vs$", "").replaceFirst("/vs$", ""));
+      }
+      if (conceptMap.has("targetUri")) {
+        mapset.getAttributes().put("fhirTargetUri", conceptMap.get("targetUri").asString());
+      } else if (conceptMap.has("targetScopeUri")) {
+        mapset.getAttributes().put("fhirTargetUri", conceptMap.get("targetScopeUri").asString()
+            .replaceFirst("\\?fhir_vs$", "").replaceFirst("/vs$", ""));
       }
       service.update(Mapset.class, mapset.getId(), mapset);
 
@@ -620,7 +690,7 @@ public final class ConceptMapLoaderUtil {
     int groupCt = 0;
 
     // Use try-with-resources to ensure the parser is closed
-    try (JsonParser parser = ThreadLocalMapper.get().createParser(file)) {
+    try (final JsonParser parser = ThreadLocalMapper.get().createParser(file)) {
 
       // The first token should be the start of the root object: {
       if (parser.nextToken() != JsonToken.START_OBJECT) {
@@ -682,6 +752,52 @@ public final class ConceptMapLoaderUtil {
       // Add the groupCt;
       ((ObjectNode) newRoot).put("groupCt", groupCt);
       return newRoot;
+    }
+  }
+
+  /**
+   * Persists ConceptMap.group.unmapped onto mapset attributes for $translate.
+   *
+   * @param mapset the mapset
+   * @param groupNode the group node
+   */
+  private static void storeUnmappedAttributes(final Mapset mapset, final JsonNode groupNode) {
+    if (mapset == null || groupNode == null || !groupNode.has("unmapped")) {
+      return;
+    }
+    final JsonNode unmapped = groupNode.get("unmapped");
+    if (unmapped.has("mode") && !unmapped.get("mode").asString().isEmpty()) {
+      mapset.getAttributes().put("fhirUnmappedMode", unmapped.get("mode").asString());
+    }
+    if (unmapped.has("code") && !unmapped.get("code").asString().isEmpty()) {
+      mapset.getAttributes().put("fhirUnmappedCode", unmapped.get("code").asString());
+    }
+    if (unmapped.has("display") && !unmapped.get("display").asString().isEmpty()) {
+      mapset.getAttributes().put("fhirUnmappedDisplay", unmapped.get("display").asString());
+    }
+    String relationship = null;
+    if (unmapped.has("relationship") && !unmapped.get("relationship").asString().isEmpty()) {
+      relationship = unmapped.get("relationship").asString();
+    } else if (unmapped.has("equivalence") && !unmapped.get("equivalence").asString().isEmpty()) {
+      relationship = unmapped.get("equivalence").asString();
+    } else if (unmapped.has("extension")) {
+      for (final JsonNode extension : unmapped.get("extension")) {
+        final String url = extension.path("url").asString();
+        if (url != null && url.contains("ConceptMap.group.unmapped.relationship")
+            && extension.has("valueCode")) {
+          relationship = extension.path("valueCode").asString();
+          break;
+        }
+      }
+    }
+    if (relationship != null && !relationship.isEmpty()) {
+      mapset.getAttributes().put("fhirUnmappedRelationship", relationship);
+    }
+    // R5 otherMap / R4 url
+    if (unmapped.has("otherMap") && !unmapped.get("otherMap").asString().isEmpty()) {
+      mapset.getAttributes().put("fhirUnmappedOtherMap", unmapped.get("otherMap").asString());
+    } else if (unmapped.has("url") && !unmapped.get("url").asString().isEmpty()) {
+      mapset.getAttributes().put("fhirUnmappedOtherMap", unmapped.get("url").asString());
     }
   }
 

@@ -25,8 +25,8 @@ import ca.uhn.fhir.rest.server.method.OperationParameter;
  */
 public final class UnknownQueryParameter {
 
-  /** Content negotiation, applied by HAPI before the provider method runs. */
-  private static final Set<String> TRANSPORT = Set.of("_format", "_pretty");
+  /** Content negotiation and runner cache-busting, applied before the provider method runs. */
+  private static final Set<String> TRANSPORT = Set.of("_format", "_pretty", "nocache");
 
   /**
    * Instantiates a new {@link UnknownQueryParameter}.
@@ -39,9 +39,9 @@ public final class UnknownQueryParameter {
    * Returns the first query parameter that is not declared on the matched method.
    *
    * <p>
-   * {@code _format} and {@code _pretty} are always allowed. {@code mode} is allowed on
-   * {@code @Metadata} methods. A search modifier such as {@code title:contains} is allowed when
-   * the name before {@code :} is declared.
+   * {@code _format}, {@code _pretty}, and {@code nocache} are always allowed. {@code mode} is
+   * allowed on {@code @Metadata} methods. A search modifier such as {@code title:contains} is
+   * allowed when the name before {@code :} is declared.
    *
    * @param requestDetails the request details
    * @param binding the matched method

@@ -40,6 +40,7 @@ import tools.jackson.core.JsonToken;
 import tools.jackson.databind.JsonNode;
 import com.wci.termhub.EnablePostLoadComputations;
 import com.wci.termhub.algo.DefaultProgressListener;
+import com.wci.termhub.algo.MarkLatestRunner;
 import com.wci.termhub.algo.ProgressEvent;
 import com.wci.termhub.algo.ProgressListener;
 import com.wci.termhub.fhir.rest.r5.FhirUtilityR5;
@@ -88,7 +89,7 @@ public class BulkLoadRestImpl {
 
   /** The mark latest runner. */
   @Autowired
-  private com.wci.termhub.algo.MarkLatestRunner markLatestRunner;
+  private MarkLatestRunner markLatestRunner;
 
   /** The process resource map. */
   private static Map<String, List<String>> processResultMap = new HashMap<>();

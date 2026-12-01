@@ -107,4 +107,28 @@ public class CodeSystemLoaderUtilBasicModeUnitTest extends AbstractServerTest {
     assertTrue(concept.getAttributes().containsKey("status"));
     assertEquals("active", concept.getAttributes().get("status"));
   }
+
+  /**
+   * Ecosystem simple CodeSystem persists status=retired and notSelectable on code2.
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  public void testSimpleCodeSystemPersistsStatusAndNotSelectable() throws Exception {
+    final ClassPathResource sourceResource =
+        new ClassPathResource("data/ecosystem/codesystem-simple.json");
+    CodeSystemLoaderUtil.loadCodeSystem(searchService, sourceResource.getFile(), false,
+        CodeSystem.class, new DefaultProgressListener());
+
+    final Concept concept = TerminologyUtility.getConcept(searchService, "Simple Test Code System",
+        "FHIR Project", "0.1.0", "code2");
+
+    assertNotNull(concept);
+    assertEquals(Boolean.FALSE, concept.getActive());
+    assertTrue(concept.getAttributes().containsKey("notSelectable"));
+    assertEquals("true", concept.getAttributes().get("notSelectable"));
+    assertTrue(concept.getAttributes().containsKey("status"),
+        "status property must be stored on concept attributes");
+    assertEquals("retired", concept.getAttributes().get("status"));
+  }
 }
