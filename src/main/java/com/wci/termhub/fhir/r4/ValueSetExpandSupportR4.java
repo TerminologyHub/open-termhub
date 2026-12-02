@@ -558,7 +558,6 @@ public class ValueSetExpandSupportR4 {
         }
         expansion.addContains(code);
       }
-      maybeNestExpansion(expansion, excludeNested, terminology, vs);
       vs.setExpansion(expansion);
       vs.setMeta(null);
       return finishExpansion(vs, cacheKey, includeDefinition);
@@ -834,107 +833,9 @@ public class ValueSetExpandSupportR4 {
         expansion.addContains(contains);
       }
     }
-    maybeNestExpansion(expansion, excludeNested, terminology, vs);
     vs.setExpansion(expansion);
     vs.setMeta(null);
     return vs;
-  }
-
-  /**
-   * When {@code excludeNested=false}, nests expansion contains under parents
-   * present in the expansion (system / is-a includes only; enumerated lists
-   * stay flat).
-   *
-   * @param expansion the expansion
-   * @param excludeNested excludeNested param
-   * @param terminology source terminology
-   * @param vs value set (compose decides whether nesting applies)
-   */
-  private void maybeNestExpansion(final ValueSetExpansionComponent expansion,
-    final BooleanType excludeNested, final Terminology terminology, final ValueSet vs) {
-    // FHIR default excludeNested=false → nest when hierarchy applies
-    if (expansion == null || terminology == null
-        || (excludeNested != null && Boolean.TRUE.equals(excludeNested.getValue()))
-        || expansion.getContains() == null || expansion.getContains().size() <= 1
-        || !composeSupport.composeSupportsHierarchy(vs)) {
-      return;
-    }
-    if (vs.getCompose().hasExclude()) {
-      return;
-    }
-    if (expansion.getParameter().stream().anyMatch(p -> "filter".equals(p.getName()))
-        && !composeSupport.composeHasHierarchyFilter(vs)) {
-      return;
-    }
-    try {
-      nestExpansionContains(expansion, terminology);
-    } catch (final Exception e) {
-      logger.warn("Failed to nest ValueSet expansion contains", e);
-    }
-  }
-
-  /**
-   * Nests flat expansion contains using Concept.parent links that are also in
-   * the expansion.
-   *
-   * @param expansion the expansion
-   * @param terminology the terminology
-   * @throws Exception on search error
-   */
-  private void nestExpansionContains(final ValueSetExpansionComponent expansion,
-    final Terminology terminology) throws Exception {
-    final List<ValueSetExpansionContainsComponent> flat = new ArrayList<>(expansion.getContains());
-    final Map<String, ValueSetExpansionContainsComponent> byCode = new LinkedHashMap<>();
-    for (final ValueSetExpansionContainsComponent contains : flat) {
-      if (contains.getCode() != null) {
-        byCode.put(contains.getCode(), contains);
-      }
-    }
-    if (byCode.size() <= 1) {
-      return;
-    }
-    final List<String> memberClauses =
-        byCode.keySet().stream().map(code -> "code:" + StringUtility.escapeQuery(code)).toList();
-    final Query terminologyQuery = LuceneQueryBuilder
-        .parse(TerminologyUtility.getTerminologyQuery(terminology.getAbbreviation(),
-            terminology.getPublisher(), terminology.getVersion()), Concept.class);
-    final Query subsetQuery =
-        LuceneQueryBuilder.parse(StringUtility.composeQuery("OR", memberClauses), Concept.class);
-    final ResultList<Concept> concepts = searchService
-        .find(new SearchParameters(getAndQuery(terminologyQuery, subsetQuery, null, null), 0,
-            byCode.size(), null, null), Concept.class);
-    final Map<String, String> parentOf = new HashMap<>();
-    for (final Concept concept : concepts.getItems()) {
-      if (concept.getCode() == null || concept.getParents() == null) {
-        continue;
-      }
-      for (final com.wci.termhub.model.ConceptRef parent : concept.getParents()) {
-        if (parent.getCode() != null && byCode.containsKey(parent.getCode())) {
-          parentOf.put(concept.getCode(), parent.getCode());
-          break;
-        }
-      }
-    }
-    if (parentOf.isEmpty()) {
-      return;
-    }
-    for (final ValueSetExpansionContainsComponent contains : flat) {
-      contains.getContains().clear();
-    }
-    expansion.getContains().clear();
-    final Set<String> nested = new HashSet<>();
-    for (final ValueSetExpansionContainsComponent child : flat) {
-      final String parentCode = parentOf.get(child.getCode());
-      if (parentCode != null) {
-        byCode.get(parentCode).addContains(child);
-        nested.add(child.getCode());
-      }
-    }
-    for (final ValueSetExpansionContainsComponent contains : flat) {
-      if (!nested.contains(contains.getCode())) {
-        expansion.addContains(contains);
-      }
-    }
   }
 
   /**
@@ -1758,7 +1659,6 @@ public class ValueSetExpandSupportR4 {
       }
       expansion.addContains(contains);
     }
-    maybeNestExpansion(expansion, excludeNested, nestTerminology, provided);
     provided.setExpansion(expansion);
     provided.setMeta(null);
     return finishExpansion(provided,

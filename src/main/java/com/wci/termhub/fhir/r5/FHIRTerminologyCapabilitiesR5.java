@@ -128,7 +128,7 @@ public class FHIRTerminologyCapabilitiesR5 extends TerminologyCapabilities
 
     final TerminologyCapabilitiesExpansionComponent expansion =
         new TerminologyCapabilitiesExpansionComponent();
-    expansion.setHierarchical(true);
+    expansion.setHierarchical(false);
     expansion.setPaging(true);
     expansion.setTextFilter(
         "Matching is word-prefix, any-order across all designations and the code itself.\n"
@@ -157,8 +157,7 @@ public class FHIRTerminologyCapabilitiesR5 extends TerminologyCapabilities
     parameters.put("useSupplement", "Pre-adopted from R5.");
     parameters.put("displayLanguage", null);
     parameters.put("excludeNested",
-        "Soft-defaults to true. Only returns nested results when a stored expansion is "
-            + "being use and there is no `filter` parameter.");
+        "Expansions are always flat. Nested contains are never returned.");
     parameters.put("tx-resource", null);
 
     parameters.forEach((name, documentation) -> {

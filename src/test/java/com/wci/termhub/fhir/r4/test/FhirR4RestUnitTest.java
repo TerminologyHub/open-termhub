@@ -287,6 +287,8 @@ public class FhirR4RestUnitTest extends AbstractFhirR4ServerTest {
     assertNotNull(data.getSoftware());
     assertNotNull(data.getSoftware().getReleaseDate());
     assertTrue(tcData.hasExpansion());
+    assertFalse(tcData.getExpansion().getHierarchical(),
+        "TerminologyCapabilities.expansion.hierarchical must be false for flat mode");
     assertTrue(tcData.getExpansion().getParameter().stream()
         .anyMatch(p -> "check-system-version".equals(p.getName())));
     assertTrue(tcData.getExpansion().getParameter().stream()

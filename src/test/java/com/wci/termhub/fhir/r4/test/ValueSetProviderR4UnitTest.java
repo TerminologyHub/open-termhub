@@ -386,6 +386,26 @@ public class ValueSetProviderR4UnitTest extends AbstractFhirR4ServerTest {
   }
 
   /**
+   * Whole-system $expand stays flat even when excludeNested=false.
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  public void testExpandWholeSystemIsFlat() throws Exception {
+    final UriType url = new UriType("http://snomed.info/sct?fhir_vs");
+    final ValueSet vs = provider.expandImplicit(request, details, null, url, null, null,
+        new IntegerType(0), new IntegerType(50), null, null, null, null, null,
+        new BooleanType(false), null, null, null, null, null, null, null);
+    assertNotNull(vs.getExpansion());
+    assertFalse(vs.getExpansion().getContains().isEmpty());
+    for (final ValueSet.ValueSetExpansionContainsComponent contains : vs.getExpansion()
+        .getContains()) {
+      assertTrue(contains.getContains() == null || contains.getContains().isEmpty(),
+          "Expansion must be flat for code " + contains.getCode());
+    }
+  }
+
+  /**
    * Test reload value set.
    *
    * @throws Exception the exception
