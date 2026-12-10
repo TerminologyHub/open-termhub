@@ -19,8 +19,8 @@ import org.hl7.fhir.r4.model.UriType;
 import org.hl7.fhir.r4.model.ValueSet;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import com.wci.termhub.fhir.rest.r4.FhirUtilityR4;
@@ -62,8 +62,7 @@ public class ValueSetLookupSupportR4 {
 
   /** The expand support. */
   @Autowired
-  @Lazy
-  private ValueSetExpandSupportR4 expandSupport;
+  private ObjectProvider<ValueSetExpandSupportR4> expandSupport;
 
   /** The compose support. */
   @Autowired
@@ -203,7 +202,7 @@ public class ValueSetLookupSupportR4 {
 
     // --- Add loaded ValueSets (Subset/SubsetMember) ---
     // Prefer direct id/url lookup; avoid findAll of every ValueSet subset.
-    final Set<String> memberSubsetKeys = expandSupport.findSubsetKeysByMemberCode(code);
+    final Set<String> memberSubsetKeys = expandSupport.getObject().findSubsetKeysByMemberCode(code);
     final List<Subset> subsets = composeSupport.findLoadedValueSetSubsets(id, url);
     for (final Subset subset : subsets) {
       final ValueSet set = FhirUtilityR4.toR4ValueSet(subset, new ArrayList<SubsetMember>(0),

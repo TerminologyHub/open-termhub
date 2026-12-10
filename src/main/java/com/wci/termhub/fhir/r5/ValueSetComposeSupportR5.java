@@ -40,8 +40,8 @@ import org.hl7.fhir.r5.model.ValueSet.ValueSetExpansionContainsComponent;
 import org.hl7.fhir.r5.model.ValueSet.ValueSetExpansionParameterComponent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import tools.jackson.databind.JsonNode;
@@ -89,13 +89,11 @@ public class ValueSetComposeSupportR5 {
 
   /** The expand support. */
   @Autowired
-  @Lazy
-  private ValueSetExpandSupportR5 expandSupport;
+  private ObjectProvider<ValueSetExpandSupportR5> expandSupport;
 
   /** The validate support. */
   @Autowired
-  @Lazy
-  private ValueSetValidateSupportR5 validateSupport;
+  private ObjectProvider<ValueSetValidateSupportR5> validateSupport;
 
   /**
    * Compose expansion boolean.
@@ -624,7 +622,7 @@ public class ValueSetComposeSupportR5 {
             }
             ValueSet loaded = null;
             try {
-              loaded = expandSupport.getExpandedValueSet(null, new UriType(url),
+              loaded = expandSupport.getObject().getExpandedValueSet(null, new UriType(url),
                   vsVer == null || vsVer.isEmpty() ? null : new StringType(vsVer), null, 0, 10000,
                   activeOnly, null, null, null, null, null, null, new BooleanType(true));
             } catch (final FHIRServerResponseException e) {
@@ -632,7 +630,7 @@ public class ValueSetComposeSupportR5 {
                 throw FhirUtilityR5.txIssue(vsVer, IssueType.NOTFOUND, "not-found",
                     HttpServletResponse.SC_BAD_REQUEST, null);
               }
-              if (validateSupport.isFatalTxIssue(e)) {
+              if (validateSupport.getObject().isFatalTxIssue(e)) {
                 throw e;
               }
               loaded = null;
@@ -868,7 +866,8 @@ public class ValueSetComposeSupportR5 {
               }
               if (!addFhirCoreValueSetMembers(url, excluded, ignoredCs, ignoredVs)) {
                 try {
-                  final ValueSet loaded = expandSupport.getExpandedValueSet(null, new UriType(url),
+                  final ValueSet loaded = expandSupport.getObject().getExpandedValueSet(null,
+                      new UriType(url),
                       vsVer == null || vsVer.isEmpty() ? null : new StringType(vsVer), null, 0,
                       10000, activeOnly, null, null, null, null, null, null, new BooleanType(true));
                   if (loaded != null && loaded.hasExpansion()) {
@@ -1566,7 +1565,7 @@ public class ValueSetComposeSupportR5 {
       return false;
     }
     if ("notSelectable".equals(property)) {
-      return Boolean.parseBoolean(value) == validateSupport.isNotSelectable(concept);
+      return Boolean.parseBoolean(value) == validateSupport.getObject().isNotSelectable(concept);
     }
     if (concept.getAttributes() == null) {
       return false;

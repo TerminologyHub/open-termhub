@@ -30,10 +30,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import org.reflections.Reflections;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.data.elasticsearch.annotations.Document;
 import org.springframework.data.elasticsearch.annotations.InnerField;
 import org.springframework.data.elasticsearch.annotations.MultiField;
 import org.springframework.stereotype.Component;
@@ -42,7 +40,18 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.SerializationFeature;
+import com.wci.termhub.model.Concept;
+import com.wci.termhub.model.ConceptRelationship;
+import com.wci.termhub.model.ConceptTreePosition;
 import com.wci.termhub.model.HasId;
+import com.wci.termhub.model.Mapping;
+import com.wci.termhub.model.Mapset;
+import com.wci.termhub.model.Metadata;
+import com.wci.termhub.model.Subset;
+import com.wci.termhub.model.SubsetMember;
+import com.wci.termhub.model.SyndicatedContent;
+import com.wci.termhub.model.Term;
+import com.wci.termhub.model.Terminology;
 import com.wci.termhub.service.RootService;
 
 import jakarta.persistence.metamodel.EntityType;
@@ -70,6 +79,15 @@ public final class ModelUtility<T> {
 
     /** The sort field cache. */
     private static Map<Class<?>, Map<String, String>> sortFieldCache = new HashMap<>();
+
+    /**
+     * Closed-world list of Lucene/ES {@code @Document} model classes. Explicit (no
+     * classpath scan) so GraalVM native image can resolve indexed types.
+     */
+    private static final List<Class<? extends HasId>> INDEXED_DOCUMENT_CLASSES = List.of(
+            Concept.class, ConceptRelationship.class, ConceptTreePosition.class, Mapping.class,
+            Mapset.class, Metadata.class, Subset.class, SubsetMember.class, SyndicatedContent.class,
+            Term.class, Terminology.class);
 
     /**
      * Both or neither null.
@@ -564,10 +582,8 @@ public final class ModelUtility<T> {
                         : Arrays.asList(objects.split(",")).stream().collect(Collectors.toSet());
         logger.info("  objects = {}", objects);
 
-        // Find indexed objects
-        final Reflections reflections = new Reflections("com.wci.termhub.model");
-        final Set<Class<?>> indexedSet = new HashSet<>(reflections.getTypesAnnotatedWith(
-                org.springframework.data.elasticsearch.annotations.Document.class));
+        // Find indexed objects (closed-world list; native-image safe)
+        final Set<Class<?>> indexedSet = new HashSet<>(INDEXED_DOCUMENT_CLASSES);
         logger.info("  indexedSet = {}", indexedSet);
 
         // Find managed classes
@@ -623,10 +639,8 @@ public final class ModelUtility<T> {
                         : Arrays.asList(objects.split(",")).stream().collect(Collectors.toSet());
         logger.info("  objects = {}", objects);
 
-        // Find indexed objects
-        final Reflections reflections = new Reflections("com.wci.termhub.model");
-        final Set<Class<?>> indexedSet = new HashSet<>(reflections.getTypesAnnotatedWith(
-                org.springframework.data.elasticsearch.annotations.Document.class));
+        // Find indexed objects (closed-world list; native-image safe)
+        final Set<Class<?>> indexedSet = new HashSet<>(INDEXED_DOCUMENT_CLASSES);
         logger.info("  indexedSet = {}", indexedSet);
 
         // Ensure all objects to delete are in indexedSet, otherwise fail
@@ -657,17 +671,10 @@ public final class ModelUtility<T> {
      *
      * @return the indexed objects
      */
-    @SuppressWarnings("unchecked")
     public static List<Class<? extends HasId>> getIndexedObjects() {
 
-        // Scan for all @Document classes in com.wci.termhub.model
-        final Reflections reflections = new Reflections("com.wci.termhub.model");
-        final Set<Class<?>> documentClasses = reflections.getTypesAnnotatedWith(Document.class);
-
-        logger.info("Found @Document classes: {}", documentClasses);
-
-        return documentClasses.stream().map(c -> (Class<? extends HasId>) c)
-                .collect(Collectors.toList());
+        logger.info("Found @Document classes: {}", INDEXED_DOCUMENT_CLASSES);
+        return INDEXED_DOCUMENT_CLASSES;
 
     }
 

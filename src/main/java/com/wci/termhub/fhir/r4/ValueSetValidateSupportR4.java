@@ -35,8 +35,8 @@ import org.hl7.fhir.r4.model.UriType;
 import org.hl7.fhir.r4.model.ValueSet;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import com.wci.termhub.fhir.rest.r4.FhirUtilityR4;
@@ -92,8 +92,7 @@ public class ValueSetValidateSupportR4 {
 
   /** The value set provider (for batch -> validateCodeImplicit). */
   @Autowired
-  @Lazy
-  private ValueSetProviderR4 valueSetProvider;
+  private ObjectProvider<ValueSetProviderR4> valueSetProvider;
 
   /**
    * Builds the fragment unknown code parameters.
@@ -3052,8 +3051,8 @@ public class ValueSetValidateSupportR4 {
       final UriType system = batchParamUri(entry, "system");
       final StringType systemVersion = batchParamString(entry, "systemVersion");
       final StringType display = batchParamString(entry, "display");
-      return valueSetProvider.validateCodeImplicit(request, details, url, null, version, code,
-          system, systemVersion, display, coding, codeableConcept, inferSystem, activeOnly,
+      return valueSetProvider.getObject().validateCodeImplicit(request, details, url, null, version,
+          code, system, systemVersion, display, coding, codeableConcept, inferSystem, activeOnly,
           abstractParam, useSupplement, displayLanguage, lenient, membershipOnly, null, null, null,
           null);
     } catch (final FHIRServerResponseException e) {
