@@ -67,10 +67,10 @@
       ]
     }
   ],
-  "date" : "2026-09-01T00:00:00+00:00",
+  "date" : "2026-09-01T00:00:00-07:00",
   "description" : "Lateralizable body structure reference set",
   "experimental" : false,
-  "id" : "479a9132-ce5d-4322-8867-eb2178b4e276",
+  "id" : "cc6b335a-7ca1-446c-a0e4-c2ce7fc4506f",
   "identifier" : [
     {
       "system" : "https://terminologyhub.com/model/subset/code",

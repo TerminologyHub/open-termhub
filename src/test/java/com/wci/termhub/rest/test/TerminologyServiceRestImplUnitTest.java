@@ -160,7 +160,7 @@ public class TerminologyServiceRestImplUnitTest extends AbstractTerminologyServe
   @Test
   @Order(FIND)
   public void testGetTerminologyIcd10Cm() throws Exception {
-    final String id = CodeSystemLoaderUtil.mapOriginalId("6a693b00-93e3-44f4-9cf2-757a686daa0f");
+    final String id = CodeSystemLoaderUtil.mapOriginalId("59da0e12-363e-4c18-b8c1-00b80c4bc74d");
     final String url = baseUrl + "/terminology/" + id;
     LOGGER.info("Testing url - {}", url);
     final MvcResult result = mockMvc.perform(get(url)).andExpect(status().isOk()).andReturn();
@@ -196,7 +196,7 @@ public class TerminologyServiceRestImplUnitTest extends AbstractTerminologyServe
   @Test
   @Order(FIND)
   public void testGetTerminologySnomedCtUs() throws Exception {
-    final String id = CodeSystemLoaderUtil.mapOriginalId("3e076cb1-02d2-4894-a1cb-a8ff8b76d3e6");
+    final String id = CodeSystemLoaderUtil.mapOriginalId("69e4644c-a304-4aca-b6c6-12283dc3db2f");
     final String url = baseUrl + "/terminology/" + id;
     LOGGER.info("Testing url - {}", url);
     final MvcResult result = mockMvc.perform(get(url)).andExpect(status().isOk()).andReturn();
@@ -218,7 +218,7 @@ public class TerminologyServiceRestImplUnitTest extends AbstractTerminologyServe
   @Test
   @Order(FIND)
   public void testGetTerminologyMetaDataSnomedCtUs() throws Exception {
-    final String id = CodeSystemLoaderUtil.mapOriginalId("3e076cb1-02d2-4894-a1cb-a8ff8b76d3e6");
+    final String id = CodeSystemLoaderUtil.mapOriginalId("69e4644c-a304-4aca-b6c6-12283dc3db2f");
     final String url = baseUrl + "/terminology/" + id + "/metadata";
     LOGGER.info("Testing url - {}", url);
     final MvcResult result = mockMvc.perform(get(url)).andExpect(status().isOk()).andReturn();
@@ -1056,9 +1056,9 @@ public class TerminologyServiceRestImplUnitTest extends AbstractTerminologyServe
       // NOT SET assertThat(mapset.getTerminology()).isNotNull();
       // NOT SET assertThat(mapset.getVersion()).isNotNull();
       assertThat(mapset.getFromTerminology()).isNotNull();
-      // NOT SET assertThat(mapset.getFromVersion()).isNotNull();
+      assertThat(mapset.getFromVersion()).isNotNull();
       assertThat(mapset.getToTerminology()).isNotNull();
-      // assertThat(mapset.getToVersion()).isNotNull();
+      assertThat(mapset.getToVersion()).isNotNull();
     }
   }
 
@@ -1166,9 +1166,11 @@ public class TerminologyServiceRestImplUnitTest extends AbstractTerminologyServe
       // NOT SET assertThat(mapset.getTerminology()).isNotNull();
       // NOT SET assertThat(mapset.getVersion()).isNotNull();
       assertThat(mapset.getFromTerminology()).isNotNull();
-      // NOT SET assertThat(mapset.getFromVersion()).isNotNull();
+      assertThat(mapset.getFromVersion()).isNotNull();
       assertThat(mapset.getToTerminology()).isNotNull();
-      // NOT SET assertThat(mapset.getToVersion()).isNotNull();
+      assertThat(mapset.getToVersion()).isNotNull();
+      assertThat(mapset.getFromTerminology()).isEqualTo("SNOMEDCT_US");
+      assertThat(mapset.getToVersion()).isEqualTo("2026");
     }
   }
 
@@ -1182,8 +1184,8 @@ public class TerminologyServiceRestImplUnitTest extends AbstractTerminologyServe
   @Order(FIND)
   public void testFindMapsetById() throws Exception {
 
-    // ConceptMap-snomedct_us-icd10cm-sandbox-20260901-r4.json
-    final String id = ConceptMapLoaderUtil.mapOriginalId("a6d629af-df94-4a6f-b483-f22ca300b678");
+    // ConceptMap-snomedct_us-icd10cm-sandbox-20260901-r5.json
+    final String id = ConceptMapLoaderUtil.mapOriginalId("30ff20fc-5241-4a99-ae4a-a0c0fbc229de");
     final String url = baseUrl + "/mapset/" + id;
     LOGGER.info("Testing url - {}", url);
     final MvcResult result = mockMvc.perform(get(url)).andExpect(status().isOk()).andReturn();
@@ -1196,12 +1198,10 @@ public class TerminologyServiceRestImplUnitTest extends AbstractTerminologyServe
     assertThat(mapset.getId()).isNotNull();
     assertThat(mapset.getName()).isNotNull();
     assertThat(mapset.getAbbreviation()).isNotNull();
-    // NOT SET assertThat(mapset.getTerminology()).isNotNull();
-    // NOT SET assertThat(mapset.getVersion()).isNotNull();
-    assertThat(mapset.getFromTerminology()).isNotNull();
-    // NOT SET assertThat(mapset.getFromVersion()).isNotNull();
-    assertThat(mapset.getToTerminology()).isNotNull();
-    // NOT SET assertThat(mapset.getToVersion()).isNotNull();
+    assertThat(mapset.getFromTerminology()).isEqualTo("SNOMEDCT_US");
+    assertThat(mapset.getFromVersion()).isEqualTo("20260901");
+    assertThat(mapset.getToTerminology()).isEqualTo("ICD10CM");
+    assertThat(mapset.getToVersion()).isEqualTo("2026");
   }
 
   /**

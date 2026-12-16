@@ -1,53 +1,9 @@
 {
-  "date" : "2026-09-01T00:00:00+00:00",
+  "date" : "2026-09-01T00:00:00-07:00",
   "experimental" : false,
   "group" : [
     {
       "element" : [
-        {
-          "code" : "76712006",
-          "display" : "Disorder of digestive organ",
-          "target" : [
-            {
-              "code" : "P78.9",
-              "display" : "Unable to determine name",
-              "equivalence" : "relatedto",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "IFA 445518008 | Age at onset of clinical finding (observable entity) | < 29.0 days"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "1"
-                }
-              ]
-            },
-            {
-              "code" : "K92.9",
-              "display" : "Unable to determine name",
-              "equivalence" : "relatedto",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "OTHERWISE TRUE"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "2"
-                }
-              ]
-            }
-          ]
-        },
         {
           "code" : "840539006",
           "display" : "COVID-19",
@@ -63,30 +19,11 @@
                 },
                 {
                   "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "IFA 138389411000119105 | Acute bronchitis caused by SARS-CoV-2 |"
+                  "valueString" : "IFA 880529761000119102 | Infection of lower respiratory tract caused by SARS-CoV-2 |"
                 },
                 {
                   "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "7"
-                }
-              ]
-            },
-            {
-              "code" : "U07.1",
-              "display" : "Unable to determine name",
-              "equivalence" : "relatedto",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "IFA 119751000146104 | Fever caused by SARS-CoV-2 |"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "1"
+                  "valueString" : "5"
                 }
               ]
             },
@@ -102,101 +39,6 @@
                 {
                   "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
                   "valueString" : "OTHERWISE TRUE"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "9"
-                }
-              ]
-            },
-            {
-              "code" : "U07.1",
-              "display" : "Unable to determine name",
-              "equivalence" : "relatedto",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "IFA 1240541000000107 | Infection of upper respiratory tract caused by SARS-CoV-2 |"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "4"
-                }
-              ]
-            },
-            {
-              "code" : "U07.1",
-              "display" : "Unable to determine name",
-              "equivalence" : "relatedto",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "IFA 882784691000119100 | Pneumonia caused by SARS-CoV-2 |"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "8"
-                }
-              ]
-            },
-            {
-              "code" : "R50.81",
-              "display" : "Unable to determine name",
-              "equivalence" : "relatedto",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "2"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "IFA 119751000146104 | Fever caused by SARS-CoV-2 |"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "1"
-                }
-              ]
-            },
-            {
-              "code" : "T88.0",
-              "display" : "Unable to determine name",
-              "equivalence" : "relatedto",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "2"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "IFA 1217296006 | SARS-CoV-2 breakthrough infection |"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "4"
-                }
-              ]
-            },
-            {
-              "code" : "J12.82",
-              "display" : "Unable to determine name",
-              "equivalence" : "relatedto",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "2"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "IFA 882784691000119100 | Pneumonia caused by SARS-CoV-2 |"
                 },
                 {
                   "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
@@ -224,7 +66,7 @@
               ]
             },
             {
-              "code" : "U07.1",
+              "code" : "J22",
               "display" : "Unable to determine name",
               "equivalence" : "relatedto",
               "extension" : [
@@ -234,11 +76,49 @@
                 },
                 {
                   "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "IFA 894362851000119109 | Disease caused by severe acute respiratory syndrome coronavirus 2 during pregnancy |"
+                  "valueString" : "IFA 880529761000119102 | Infection of lower respiratory tract caused by SARS-CoV-2 |"
                 },
                 {
                   "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "7"
+                  "valueString" : "6"
+                }
+              ]
+            },
+            {
+              "code" : "U07.1",
+              "display" : "Unable to determine name",
+              "equivalence" : "relatedto",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "IFA 119981000146107 | Dyspnea caused by SARS-CoV-2 |"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "2"
+                }
+              ]
+            },
+            {
+              "code" : "U07.1",
+              "display" : "Unable to determine name",
+              "equivalence" : "relatedto",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "IFA 1240541000000107 | Infection of upper respiratory tract caused by SARS-CoV-2 |"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "4"
                 }
               ]
             },
@@ -262,7 +142,7 @@
               ]
             },
             {
-              "code" : "J22",
+              "code" : "J12.82",
               "display" : "Unable to determine name",
               "equivalence" : "relatedto",
               "extension" : [
@@ -272,30 +152,29 @@
                 },
                 {
                   "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "IFA 880529761000119102 | Infection of lower respiratory tract caused by SARS-CoV-2 |"
+                  "valueString" : "IFA 882784691000119100 | Pneumonia caused by SARS-CoV-2 |"
                 },
                 {
                   "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "6"
+                  "valueString" : "9"
                 }
               ]
             },
             {
-              "code" : "O98.519",
-              "display" : "Unable to determine name",
-              "equivalence" : "relatedto",
+              "comment" : "No target",
+              "equivalence" : "unmatched",
               "extension" : [
                 {
                   "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
+                  "valueString" : "2"
                 },
                 {
                   "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "IFA 894362851000119109 | Disease caused by severe acute respiratory syndrome coronavirus 2 during pregnancy |"
+                  "valueString" : "OTHERWISE TRUE"
                 },
                 {
                   "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "6"
+                  "valueString" : "10"
                 }
               ]
             },
@@ -310,26 +189,45 @@
                 },
                 {
                   "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "IFA 119981000146107 | Dyspnea caused by SARS-CoV-2 |"
+                  "valueString" : "IFA 119751000146104 | Fever caused by SARS-CoV-2 |"
                 },
                 {
                   "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "2"
+                  "valueString" : "1"
                 }
               ]
             },
             {
-              "code" : "U07.1",
+              "code" : "R50.81",
               "display" : "Unable to determine name",
               "equivalence" : "relatedto",
               "extension" : [
                 {
                   "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
+                  "valueString" : "2"
                 },
                 {
                   "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "IFA 880529761000119102 | Infection of lower respiratory tract caused by SARS-CoV-2 |"
+                  "valueString" : "IFA 119751000146104 | Fever caused by SARS-CoV-2 |"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "1"
+                }
+              ]
+            },
+            {
+              "code" : "J06.9",
+              "display" : "Unable to determine name",
+              "equivalence" : "relatedto",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "2"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "IFA 1240541000000107 | Infection of upper respiratory tract caused by SARS-CoV-2 |"
                 },
                 {
                   "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
@@ -357,6 +255,82 @@
               ]
             },
             {
+              "code" : "O98.519",
+              "display" : "Unable to determine name",
+              "equivalence" : "relatedto",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "IFA 894362851000119109 | Disease caused by severe acute respiratory syndrome coronavirus 2 during pregnancy |"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "6"
+                }
+              ]
+            },
+            {
+              "code" : "T88.0",
+              "display" : "Unable to determine name",
+              "equivalence" : "relatedto",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "2"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "IFA 1217296006 | SARS-CoV-2 breakthrough infection |"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "4"
+                }
+              ]
+            },
+            {
+              "code" : "U07.1",
+              "display" : "Unable to determine name",
+              "equivalence" : "relatedto",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "2"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "IFA 894362851000119109 | Disease caused by severe acute respiratory syndrome coronavirus 2 during pregnancy |"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "7"
+                }
+              ]
+            },
+            {
+              "code" : "U07.1",
+              "display" : "Unable to determine name",
+              "equivalence" : "relatedto",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "IFA 882784691000119100 | Pneumonia caused by SARS-CoV-2 |"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "8"
+                }
+              ]
+            },
+            {
               "code" : "U07.1",
               "display" : "Unable to determine name",
               "equivalence" : "relatedto",
@@ -376,98 +350,7 @@
               ]
             },
             {
-              "code" : "J06.9",
-              "display" : "Unable to determine name",
-              "equivalence" : "relatedto",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "2"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "IFA 1240541000000107 | Infection of upper respiratory tract caused by SARS-CoV-2 |"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "5"
-                }
-              ]
-            },
-            {
-              "comment" : "No target",
-              "equivalence" : "unmatched",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "2"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "OTHERWISE TRUE"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "10"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "code" : "609623002",
-          "display" : "Finding of upper trunk",
-          "target" : [
-            {
-              "comment" : "No target",
-              "equivalence" : "unmatched",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "TRUE"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "1"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "code" : "249561001",
-          "display" : "Abdominal organ finding",
-          "target" : [
-            {
-              "comment" : "No target",
-              "equivalence" : "unmatched",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "TRUE"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "1"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "code" : "309524007",
-          "display" : "Mass of trunk",
-          "target" : [
-            {
-              "code" : "R22.2",
+              "code" : "U07.1",
               "display" : "Unable to determine name",
               "equivalence" : "relatedto",
               "extension" : [
@@ -477,104 +360,11 @@
                 },
                 {
                   "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "TRUE"
+                  "valueString" : "IFA 138389411000119105 | Acute bronchitis caused by SARS-CoV-2 |"
                 },
                 {
                   "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "1"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "code" : "300357002",
-          "display" : "Finding of pancreas",
-          "target" : [
-            {
-              "comment" : "No target",
-              "equivalence" : "unmatched",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "TRUE"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "1"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "code" : "186747009",
-          "display" : "Coronavirus infection",
-          "target" : [
-            {
-              "code" : "B34.2",
-              "display" : "Unable to determine name",
-              "equivalence" : "relatedto",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "TRUE"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "1"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "code" : "73211009",
-          "display" : "Diabetes mellitus",
-          "target" : [
-            {
-              "code" : "E10.9",
-              "display" : "Type 1 diabetes mellitus without complications",
-              "equivalence" : "relatedto",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "IFA 445518008 | Age at onset of clinical finding (observable entity) | >= 1.0 year AND IFA 445518008 | Age at onset of clinical finding (observable entity) | < 18.0 years"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "1"
-                }
-              ]
-            },
-            {
-              "code" : "E11.9",
-              "display" : "Type 2 diabetes mellitus without complications",
-              "equivalence" : "relatedto",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "OTHERWISE TRUE"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "2"
+                  "valueString" : "7"
                 }
               ]
             }
@@ -606,11 +396,11 @@
           ]
         },
         {
-          "code" : "53619000",
-          "display" : "Disorder of digestive system",
+          "code" : "40733004",
+          "display" : "Infectious disease",
           "target" : [
             {
-              "code" : "P78.9",
+              "code" : "P39.9",
               "display" : "Unable to determine name",
               "equivalence" : "relatedto",
               "extension" : [
@@ -629,7 +419,7 @@
               ]
             },
             {
-              "code" : "K92.9",
+              "code" : "B99.9",
               "display" : "Unable to determine name",
               "equivalence" : "relatedto",
               "extension" : [
@@ -650,11 +440,11 @@
           ]
         },
         {
-          "code" : "609622007",
-          "display" : "Disorder of thoracic segment of trunk",
+          "code" : "118948005",
+          "display" : "Disorder of abdomen",
           "target" : [
             {
-              "code" : "R69",
+              "code" : "R19.8",
               "display" : "Unable to determine name",
               "equivalence" : "relatedto",
               "extension" : [
@@ -675,77 +465,8 @@
           ]
         },
         {
-          "code" : "1290118005",
-          "display" : "Presymptomatic type 1 diabetes mellitus",
-          "target" : [
-            {
-              "code" : "E10.9",
-              "display" : "Type 1 diabetes mellitus without complications",
-              "equivalence" : "relatedto",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "TRUE"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "1"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "code" : "75934005",
-          "display" : "Metabolic disease",
-          "target" : [
-            {
-              "code" : "E88.9",
-              "display" : "Unable to determine name",
-              "equivalence" : "relatedto",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "OTHERWISE TRUE"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "2"
-                }
-              ]
-            },
-            {
-              "code" : "P74.9",
-              "display" : "Unable to determine name",
-              "equivalence" : "relatedto",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "IFA 445518008 | Age at onset of clinical finding (observable entity) | < 29.0 days"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "1"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "code" : "118228005",
-          "display" : "Functional finding",
+          "code" : "386617003",
+          "display" : "Digestive system finding",
           "target" : [
             {
               "comment" : "No target",
@@ -768,272 +489,13 @@
           ]
         },
         {
-          "code" : "34014006",
-          "display" : "Viral disease",
+          "code" : "85828009",
+          "display" : "Autoimmune disease",
           "target" : [
             {
-              "code" : "B34.9",
+              "code" : "M35.9",
               "display" : "Unable to determine name",
               "equivalence" : "relatedto",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "TRUE"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "1"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "code" : "300862005",
-          "display" : "Mass of body region",
-          "target" : [
-            {
-              "code" : "R22.9",
-              "display" : "Unable to determine name",
-              "equivalence" : "relatedto",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "TRUE"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "1"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "code" : "362969004",
-          "display" : "Disorder of endocrine system",
-          "target" : [
-            {
-              "code" : "E34.9",
-              "display" : "Unable to determine name",
-              "equivalence" : "relatedto",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "OTHERWISE TRUE"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "2"
-                }
-              ]
-            },
-            {
-              "code" : "P72.9",
-              "display" : "Unable to determine name",
-              "equivalence" : "relatedto",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "IFA 445518008 | Age at onset of clinical finding (observable entity) | < 29.0 days"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "1"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "code" : "126926005",
-          "display" : "Neoplasm of breast",
-          "target" : [
-            {
-              "code" : "D49.3",
-              "display" : "Unable to determine name",
-              "equivalence" : "relatedto",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "TRUE"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "1"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "code" : "406123005",
-          "display" : "Viscus structure finding",
-          "target" : [
-            {
-              "comment" : "No target",
-              "equivalence" : "unmatched",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "TRUE"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "1"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "code" : "300848003",
-          "display" : "Mass of body structure",
-          "target" : [
-            {
-              "code" : "R22.9",
-              "display" : "Unable to determine name",
-              "equivalence" : "relatedto",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "TRUE"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "1"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "code" : "64572001",
-          "display" : "Disease",
-          "target" : [
-            {
-              "comment" : "No target",
-              "equivalence" : "unmatched",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "TRUE"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "1"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "code" : "609624008",
-          "display" : "Finding of abdomen",
-          "target" : [
-            {
-              "comment" : "No target",
-              "equivalence" : "unmatched",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "TRUE"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "1"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "code" : "399981008",
-          "display" : "Neoplasm and/or hamartoma",
-          "target" : [
-            {
-              "code" : "Q85.9",
-              "display" : "Unable to determine name",
-              "equivalence" : "relatedto",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "2"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "TRUE"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "1"
-                }
-              ]
-            },
-            {
-              "code" : "D49.9",
-              "display" : "Unable to determine name",
-              "equivalence" : "relatedto",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "TRUE"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "1"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "code" : "116339002",
-          "display" : "Breast finding",
-          "target" : [
-            {
-              "comment" : "No target",
-              "equivalence" : "unmatched",
               "extension" : [
                 {
                   "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
@@ -1102,6 +564,506 @@
           ]
         },
         {
+          "code" : "53619000",
+          "display" : "Disorder of digestive system",
+          "target" : [
+            {
+              "code" : "K92.9",
+              "display" : "Unable to determine name",
+              "equivalence" : "relatedto",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "OTHERWISE TRUE"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "2"
+                }
+              ]
+            },
+            {
+              "code" : "P78.9",
+              "display" : "Unable to determine name",
+              "equivalence" : "relatedto",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "IFA 445518008 | Age at onset of clinical finding (observable entity) | < 29.0 days"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code" : "300357002",
+          "display" : "Finding of pancreas",
+          "target" : [
+            {
+              "comment" : "No target",
+              "equivalence" : "unmatched",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "TRUE"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code" : "73211009",
+          "display" : "Diabetes mellitus",
+          "target" : [
+            {
+              "code" : "E10.9",
+              "display" : "Type 1 diabetes mellitus without complications",
+              "equivalence" : "relatedto",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "IFA 445518008 | Age at onset of clinical finding (observable entity) | >= 1.0 year AND IFA 445518008 | Age at onset of clinical finding (observable entity) | < 18.0 years"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "1"
+                }
+              ]
+            },
+            {
+              "code" : "E11.9",
+              "display" : "Type 2 diabetes mellitus without complications",
+              "equivalence" : "relatedto",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "OTHERWISE TRUE"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "2"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code" : "406123005",
+          "display" : "Viscus structure finding",
+          "target" : [
+            {
+              "comment" : "No target",
+              "equivalence" : "unmatched",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "TRUE"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code" : "399981008",
+          "display" : "Neoplasm and/or hamartoma",
+          "target" : [
+            {
+              "code" : "D49.9",
+              "display" : "Unable to determine name",
+              "equivalence" : "relatedto",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "TRUE"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "1"
+                }
+              ]
+            },
+            {
+              "code" : "Q85.9",
+              "display" : "Unable to determine name",
+              "equivalence" : "relatedto",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "2"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "TRUE"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code" : "79604008",
+          "display" : "Disorder of breast",
+          "target" : [
+            {
+              "code" : "N64.9",
+              "display" : "Unable to determine name",
+              "equivalence" : "relatedto",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "TRUE"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code" : "300862005",
+          "display" : "Mass of body region",
+          "target" : [
+            {
+              "code" : "R22.9",
+              "display" : "Unable to determine name",
+              "equivalence" : "relatedto",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "TRUE"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code" : "255058005",
+          "display" : "Neoplasm of thorax",
+          "target" : [
+            {
+              "code" : "D49.89",
+              "display" : "Unable to determine name",
+              "equivalence" : "relatedto",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "TRUE"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code" : "302292003",
+          "display" : "Finding of trunk structure",
+          "target" : [
+            {
+              "comment" : "No target",
+              "equivalence" : "unmatched",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "TRUE"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code" : "822987005",
+          "display" : "Finding of abdominopelvic segment of trunk",
+          "target" : [
+            {
+              "comment" : "No target",
+              "equivalence" : "unmatched",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "TRUE"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code" : "414029004",
+          "display" : "Disorder of immune function",
+          "target" : [
+            {
+              "code" : "D89.9",
+              "display" : "Unable to determine name",
+              "equivalence" : "relatedto",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "TRUE"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code" : "106063007",
+          "display" : "Cardiovascular finding",
+          "target" : [
+            {
+              "comment" : "No target",
+              "equivalence" : "unmatched",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "TRUE"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code" : "34014006",
+          "display" : "Viral disease",
+          "target" : [
+            {
+              "code" : "B34.9",
+              "display" : "Unable to determine name",
+              "equivalence" : "relatedto",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "TRUE"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code" : "17346000",
+          "display" : "Disorder of endocrine pancreas",
+          "target" : [
+            {
+              "code" : "E16.9",
+              "display" : "Unable to determine name",
+              "equivalence" : "relatedto",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "TRUE"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code" : "118946009",
+          "display" : "Disorder of thorax",
+          "target" : [
+            {
+              "comment" : "No target",
+              "equivalence" : "unmatched",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "TRUE"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code" : "3855007",
+          "display" : "Disorder of pancreas",
+          "target" : [
+            {
+              "code" : "K86.9",
+              "display" : "Unable to determine name",
+              "equivalence" : "relatedto",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "TRUE"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code" : "609623002",
+          "display" : "Finding of upper trunk",
+          "target" : [
+            {
+              "comment" : "No target",
+              "equivalence" : "unmatched",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "TRUE"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code" : "609622007",
+          "display" : "Disorder of thoracic segment of trunk",
+          "target" : [
+            {
+              "code" : "R69",
+              "display" : "Unable to determine name",
+              "equivalence" : "relatedto",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "TRUE"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "1"
+                }
+              ]
+            }
+          ]
+        },
+        {
           "code" : "49601007",
           "display" : "Disorder of cardiovascular system",
           "target" : [
@@ -1127,11 +1089,468 @@
           ]
         },
         {
+          "code" : "118228005",
+          "display" : "Functional finding",
+          "target" : [
+            {
+              "comment" : "No target",
+              "equivalence" : "unmatched",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "TRUE"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code" : "362965005",
+          "display" : "Disorder of body system",
+          "target" : [
+            {
+              "comment" : "No target",
+              "equivalence" : "unmatched",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "TRUE"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "1"
+                }
+              ]
+            }
+          ]
+        },
+        {
           "code" : "734045002",
           "display" : "Disorder of retroperitoneum",
           "target" : [
             {
               "code" : "K68.9",
+              "display" : "Unable to determine name",
+              "equivalence" : "relatedto",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "TRUE"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code" : "721111000124107",
+          "display" : "Diabetes mellitus type 1 stage 1",
+          "target" : [
+            {
+              "code" : "E10.9",
+              "display" : "Type 1 diabetes mellitus without complications",
+              "equivalence" : "relatedto",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "TRUE"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code" : "76712006",
+          "display" : "Disorder of digestive organ",
+          "target" : [
+            {
+              "code" : "K92.9",
+              "display" : "Unable to determine name",
+              "equivalence" : "relatedto",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "OTHERWISE TRUE"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "2"
+                }
+              ]
+            },
+            {
+              "code" : "P78.9",
+              "display" : "Unable to determine name",
+              "equivalence" : "relatedto",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "IFA 445518008 | Age at onset of clinical finding (observable entity) | < 29.0 days"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code" : "62602005",
+          "display" : "Organic disease present",
+          "target" : [
+            {
+              "code" : "R69",
+              "display" : "Unable to determine name",
+              "equivalence" : "relatedto",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "TRUE"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code" : "1290118005",
+          "display" : "Presymptomatic type 1 diabetes mellitus",
+          "target" : [
+            {
+              "code" : "E10.9",
+              "display" : "Type 1 diabetes mellitus without complications",
+              "equivalence" : "relatedto",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "TRUE"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code" : "116339002",
+          "display" : "Breast finding",
+          "target" : [
+            {
+              "comment" : "No target",
+              "equivalence" : "unmatched",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "TRUE"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code" : "128121009",
+          "display" : "Disorder of trunk",
+          "target" : [
+            {
+              "comment" : "No target",
+              "equivalence" : "unmatched",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "TRUE"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code" : "75934005",
+          "display" : "Metabolic disease",
+          "target" : [
+            {
+              "code" : "E88.9",
+              "display" : "Unable to determine name",
+              "equivalence" : "relatedto",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "OTHERWISE TRUE"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "2"
+                }
+              ]
+            },
+            {
+              "code" : "P74.9",
+              "display" : "Unable to determine name",
+              "equivalence" : "relatedto",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "IFA 445518008 | Age at onset of clinical finding (observable entity) | < 29.0 days"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code" : "52645000",
+          "display" : "Functional disease present",
+          "target" : [
+            {
+              "code" : "R69",
+              "display" : "Unable to determine name",
+              "equivalence" : "relatedto",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "TRUE"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code" : "300848003",
+          "display" : "Mass of body structure",
+          "target" : [
+            {
+              "code" : "R22.9",
+              "display" : "Unable to determine name",
+              "equivalence" : "relatedto",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "TRUE"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code" : "89164003",
+          "display" : "Breast lump",
+          "target" : [
+            {
+              "code" : "N63.0",
+              "display" : "Unable to determine name",
+              "equivalence" : "relatedto",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "TRUE"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code" : "64572001",
+          "display" : "Disease",
+          "target" : [
+            {
+              "comment" : "No target",
+              "equivalence" : "unmatched",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "TRUE"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code" : "126637008",
+          "display" : "Neoplasm of trunk",
+          "target" : [
+            {
+              "code" : "D49.89",
+              "display" : "Unable to determine name",
+              "equivalence" : "relatedto",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "TRUE"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code" : "20957000",
+          "display" : "Disorder of carbohydrate metabolism",
+          "target" : [
+            {
+              "code" : "E74.9",
+              "display" : "Unable to determine name",
+              "equivalence" : "relatedto",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "TRUE"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code" : "609624008",
+          "display" : "Finding of abdomen",
+          "target" : [
+            {
+              "comment" : "No target",
+              "equivalence" : "unmatched",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "TRUE"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code" : "309524007",
+          "display" : "Mass of trunk",
+          "target" : [
+            {
+              "code" : "R22.2",
               "display" : "Unable to determine name",
               "equivalence" : "relatedto",
               "extension" : [
@@ -1177,8 +1596,52 @@
           ]
         },
         {
-          "code" : "822987005",
-          "display" : "Finding of abdominopelvic segment of trunk",
+          "code" : "362969004",
+          "display" : "Disorder of endocrine system",
+          "target" : [
+            {
+              "code" : "P72.9",
+              "display" : "Unable to determine name",
+              "equivalence" : "relatedto",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "IFA 445518008 | Age at onset of clinical finding (observable entity) | < 29.0 days"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "1"
+                }
+              ]
+            },
+            {
+              "code" : "E34.9",
+              "display" : "Unable to determine name",
+              "equivalence" : "relatedto",
+              "extension" : [
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+                  "valueString" : "1"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+                  "valueString" : "OTHERWISE TRUE"
+                },
+                {
+                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+                  "valueString" : "2"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code" : "822988000",
+          "display" : "Disorder of abdominopelvic segment of trunk",
           "target" : [
             {
               "comment" : "No target",
@@ -1226,284 +1689,12 @@
           ]
         },
         {
-          "code" : "3855007",
-          "display" : "Disorder of pancreas",
-          "target" : [
-            {
-              "code" : "K86.9",
-              "display" : "Unable to determine name",
-              "equivalence" : "relatedto",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "TRUE"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "1"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "code" : "118946009",
-          "display" : "Disorder of thorax",
-          "target" : [
-            {
-              "comment" : "No target",
-              "equivalence" : "unmatched",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "TRUE"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "1"
-                }
-              ]
-            }
-          ]
-        },
-        {
           "code" : "298705000",
           "display" : "Finding of region of thorax",
           "target" : [
             {
               "comment" : "No target",
               "equivalence" : "unmatched",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "TRUE"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "1"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "code" : "255058005",
-          "display" : "Neoplasm of thorax",
-          "target" : [
-            {
-              "code" : "D49.89",
-              "display" : "Unable to determine name",
-              "equivalence" : "relatedto",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "TRUE"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "1"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "code" : "52645000",
-          "display" : "Functional disease present",
-          "target" : [
-            {
-              "code" : "R69",
-              "display" : "Unable to determine name",
-              "equivalence" : "relatedto",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "TRUE"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "1"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "code" : "20957000",
-          "display" : "Disorder of carbohydrate metabolism",
-          "target" : [
-            {
-              "code" : "E74.9",
-              "display" : "Unable to determine name",
-              "equivalence" : "relatedto",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "TRUE"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "1"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "code" : "721111000124107",
-          "display" : "Diabetes mellitus type 1 stage 1",
-          "target" : [
-            {
-              "code" : "E10.9",
-              "display" : "Type 1 diabetes mellitus without complications",
-              "equivalence" : "relatedto",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "TRUE"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "1"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "code" : "89164003",
-          "display" : "Breast lump",
-          "target" : [
-            {
-              "code" : "N63.0",
-              "display" : "Unable to determine name",
-              "equivalence" : "relatedto",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "TRUE"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "1"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "code" : "414029004",
-          "display" : "Disorder of immune function",
-          "target" : [
-            {
-              "code" : "D89.9",
-              "display" : "Unable to determine name",
-              "equivalence" : "relatedto",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "TRUE"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "1"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "code" : "822988000",
-          "display" : "Disorder of abdominopelvic segment of trunk",
-          "target" : [
-            {
-              "comment" : "No target",
-              "equivalence" : "unmatched",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "TRUE"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "1"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "code" : "302292003",
-          "display" : "Finding of trunk structure",
-          "target" : [
-            {
-              "comment" : "No target",
-              "equivalence" : "unmatched",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "TRUE"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "1"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "code" : "85828009",
-          "display" : "Autoimmune disease",
-          "target" : [
-            {
-              "code" : "M35.9",
-              "display" : "Unable to determine name",
-              "equivalence" : "relatedto",
               "extension" : [
                 {
                   "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
@@ -1547,11 +1738,11 @@
           ]
         },
         {
-          "code" : "17346000",
-          "display" : "Disorder of endocrine pancreas",
+          "code" : "186747009",
+          "display" : "Coronavirus infection",
           "target" : [
             {
-              "code" : "E16.9",
+              "code" : "B34.2",
               "display" : "Unable to determine name",
               "equivalence" : "relatedto",
               "extension" : [
@@ -1572,59 +1763,11 @@
           ]
         },
         {
-          "code" : "128121009",
-          "display" : "Disorder of trunk",
+          "code" : "126926005",
+          "display" : "Neoplasm of breast",
           "target" : [
             {
-              "comment" : "No target",
-              "equivalence" : "unmatched",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "TRUE"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "1"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "code" : "362965005",
-          "display" : "Disorder of body system",
-          "target" : [
-            {
-              "comment" : "No target",
-              "equivalence" : "unmatched",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "TRUE"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "1"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "code" : "62602005",
-          "display" : "Organic disease present",
-          "target" : [
-            {
-              "code" : "R69",
+              "code" : "D49.3",
               "display" : "Unable to determine name",
               "equivalence" : "relatedto",
               "extension" : [
@@ -1645,151 +1788,8 @@
           ]
         },
         {
-          "code" : "118948005",
-          "display" : "Disorder of abdomen",
-          "target" : [
-            {
-              "code" : "R19.8",
-              "display" : "Unable to determine name",
-              "equivalence" : "relatedto",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "TRUE"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "1"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "code" : "79604008",
-          "display" : "Disorder of breast",
-          "target" : [
-            {
-              "code" : "N64.9",
-              "display" : "Unable to determine name",
-              "equivalence" : "relatedto",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "TRUE"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "1"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "code" : "40733004",
-          "display" : "Infectious disease",
-          "target" : [
-            {
-              "code" : "B99.9",
-              "display" : "Unable to determine name",
-              "equivalence" : "relatedto",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "OTHERWISE TRUE"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "2"
-                }
-              ]
-            },
-            {
-              "code" : "P39.9",
-              "display" : "Unable to determine name",
-              "equivalence" : "relatedto",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "IFA 445518008 | Age at onset of clinical finding (observable entity) | < 29.0 days"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "1"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "code" : "126637008",
-          "display" : "Neoplasm of trunk",
-          "target" : [
-            {
-              "code" : "D49.89",
-              "display" : "Unable to determine name",
-              "equivalence" : "relatedto",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "TRUE"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "1"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "code" : "106063007",
-          "display" : "Cardiovascular finding",
-          "target" : [
-            {
-              "comment" : "No target",
-              "equivalence" : "unmatched",
-              "extension" : [
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
-                  "valueString" : "1"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
-                  "valueString" : "TRUE"
-                },
-                {
-                  "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
-                  "valueString" : "1"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "code" : "386617003",
-          "display" : "Digestive system finding",
+          "code" : "249561001",
+          "display" : "Abdominal organ finding",
           "target" : [
             {
               "comment" : "No target",
@@ -1813,10 +1813,12 @@
         }
       ],
       "source" : "http://snomed.info/sct",
-      "target" : "http://hl7.org/fhir/sid/icd-10-cm"
+      "sourceVersion" : "http://snomed.info/sct/731000124108/version/20260901",
+      "target" : "http://hl7.org/fhir/sid/icd-10-cm",
+      "targetVersion" : "2026"
     }
   ],
-  "id" : "a6d629af-df94-4a6f-b483-f22ca300b678",
+  "id" : "30ff20fc-5241-4a99-ae4a-a0c0fbc229de",
   "identifier" : {
     "system" : "https://terminologyhub.com/model/mapset/code",
     "value" : "6011000124106"

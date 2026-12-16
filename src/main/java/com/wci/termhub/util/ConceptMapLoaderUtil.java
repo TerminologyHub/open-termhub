@@ -197,45 +197,47 @@ public final class ConceptMapLoaderUtil {
       mapset = createMapset(service, conceptMap);
 
       // Get "source" - either "sourceUri", or "sourceScopeUri", or group.source
-      final String source;
+      final String sourceRaw;
       if (conceptMap.has("sourceUri")) {
-        source = conceptMap.get("sourceUri").asString();
+        sourceRaw = conceptMap.get("sourceUri").asString();
       } else if (conceptMap.has("sourceScopeUri")) {
-        source = conceptMap.get("sourceScopeUri").asString().replaceFirst("\\?fhir_vs$", "")
+        sourceRaw = conceptMap.get("sourceScopeUri").asString().replaceFirst("\\?fhir_vs$", "")
             .replaceFirst("/vs$", "");
       } else if (conceptMap.has("group") && !conceptMap.get("group").isEmpty()
           && conceptMap.get("group").get(0).has("source")) {
-        source = conceptMap.get("group").get(0).get("source").asString();
+        sourceRaw = conceptMap.get("group").get(0).get("source").asString();
       } else {
         throw FhirUtilityR4.exception("ConceptMap.source is required", IssueType.INVALID,
             HttpServletResponse.SC_BAD_REQUEST);
       }
+      final String source = splitCanonical(sourceRaw)[0];
       mapset.getAttributes().put("fhirSourceUri", source);
       if (conceptMap.has("group") && !conceptMap.get("group").isEmpty()
           && conceptMap.get("group").get(0).has("source")) {
         mapset.getAttributes().put("fhirSourceSystem",
-            conceptMap.get("group").get(0).get("source").asString());
+            splitCanonical(conceptMap.get("group").get(0).get("source").asString())[0]);
       }
 
       // Get "target" - either "targetUri", or "targetScopeUri", or group.target
-      final String target;
+      final String targetRaw;
       if (conceptMap.has("targetUri")) {
-        target = conceptMap.get("targetUri").asString();
+        targetRaw = conceptMap.get("targetUri").asString();
       } else if (conceptMap.has("targetScopeUri")) {
-        target = conceptMap.get("targetScopeUri").asString().replaceFirst("\\?fhir_vs$", "")
+        targetRaw = conceptMap.get("targetScopeUri").asString().replaceFirst("\\?fhir_vs$", "")
             .replaceFirst("/vs$", "");
       } else if (conceptMap.has("group") && !conceptMap.get("group").isEmpty()
           && conceptMap.get("group").get(0).has("target")) {
-        target = conceptMap.get("group").get(0).get("target").asString();
+        targetRaw = conceptMap.get("group").get(0).get("target").asString();
       } else {
         throw FhirUtilityR4.exception("ConceptMap.target is required", IssueType.INVALID,
             HttpServletResponse.SC_BAD_REQUEST);
       }
+      final String target = splitCanonical(targetRaw)[0];
       mapset.getAttributes().put("fhirTargetUri", target);
       if (conceptMap.has("group") && !conceptMap.get("group").isEmpty()
           && conceptMap.get("group").get(0).has("target")) {
         mapset.getAttributes().put("fhirTargetSystem",
-            conceptMap.get("group").get(0).get("target").asString());
+            splitCanonical(conceptMap.get("group").get(0).get("target").asString())[0]);
       }
 
       if (LOGGER.isDebugEnabled()) {
@@ -444,10 +446,12 @@ public final class ConceptMapLoaderUtil {
           && !conceptMap.get("group").isEmpty()) {
         final JsonNode group0 = conceptMap.get("group").get(0);
         if (group0.has("source")) {
-          mapset.getAttributes().put("fhirSourceSystem", group0.get("source").asString());
+          mapset.getAttributes().put("fhirSourceSystem",
+              splitCanonical(group0.get("source").asString())[0]);
         }
         if (group0.has("target")) {
-          mapset.getAttributes().put("fhirTargetSystem", group0.get("target").asString());
+          mapset.getAttributes().put("fhirTargetSystem",
+              splitCanonical(group0.get("target").asString())[0]);
         }
         storeUnmappedAttributes(mapset, group0);
       }
@@ -578,7 +582,7 @@ public final class ConceptMapLoaderUtil {
           .replaceFirst("/vs$", "");
     } else if (root.has("sourceUri")) {
       fromTerminology = root.path("sourceUri").asString();
-    } else if (root.has("group") && (root.get("group").isArray())) {
+    } else if (root.has("group") && root.get("group").isArray() && !root.get("group").isEmpty()) {
       fromTerminology = root.path("group").get(0).path("source").asString();
     }
 
@@ -587,22 +591,49 @@ public final class ConceptMapLoaderUtil {
           IssueType.INVALID, HttpServletResponse.SC_EXPECTATION_FAILED);
     }
 
+    String fromVersionHint = null;
+    if (root.has("group") && root.get("group").isArray() && !root.get("group").isEmpty()) {
+      final JsonNode group0 = root.path("group").get(0);
+      final String sourceVersion = group0.path("sourceVersion").asString(null);
+      if (!StringUtility.isEmpty(sourceVersion)) {
+        fromVersionHint = sourceVersion;
+      } else {
+        final String[] sourceParts = splitCanonical(group0.path("source").asString(null));
+        fromVersionHint = sourceParts[1];
+      }
+    }
+    final String[] fromCanonical = splitCanonical(fromTerminology);
+    fromTerminology = fromCanonical[0];
+    if (fromVersionHint == null) {
+      fromVersionHint = fromCanonical[1];
+    }
+
     final TerminologyRef fromRef = new TerminologyRef();
     fromRef.setUri(fromTerminology);
     fromRef.setPublisher(root.path("publisher").asString());
-    fromRef.setVersion(version);
+    fromRef.setVersion(normalizeVersionHint(fromVersionHint, version));
     fromRef.setAbbreviation(fromAbbreviation);
 
-    // Attempt to "find" the from terminology
-    ResultList<Terminology> list = service.find(
-        new SearchParameters("uri:" + StringUtility.escapeQuery(fromTerminology), 0, 1, null, null),
-        Terminology.class);
-    if (list.getItems().size() > 0) {
-      fromRef.setAbbreviation(list.getItems().get(0).getAbbreviation());
+    LOGGER.info(
+        "ConceptMap from resolve: uri={} versionHint={} titleAbbreviation={} before lookup",
+        fromTerminology, fromVersionHint, fromAbbreviation);
+    final Terminology fromMatch = TerminologyUtility.findByUriAndVersion(service, fromTerminology,
+        fromVersionHint, fromAbbreviation);
+    if (fromMatch != null) {
+      fromRef.setAbbreviation(fromMatch.getAbbreviation());
+      fromRef.setVersion(fromMatch.getVersion());
+      if (!StringUtility.isEmpty(fromMatch.getPublisher())) {
+        fromRef.setPublisher(fromMatch.getPublisher());
+      }
+      LOGGER.info("ConceptMap from resolve: matched abbreviation={} version={}",
+          fromMatch.getAbbreviation(), fromMatch.getVersion());
+    } else {
+      LOGGER.info("ConceptMap from resolve: no match, keeping titleAbbreviation={} version={}",
+          fromRef.getAbbreviation(), fromRef.getVersion());
     }
 
     String toTerminology = null;
-    if (root.has("group") && (root.get("group").isArray())) {
+    if (root.has("group") && root.get("group").isArray() && !root.get("group").isEmpty()) {
       toTerminology = root.path("group").get(0).path("target").asString();
     } else if (root.has("targetScopeUri")) {
       toTerminology = root.path("targetScopeUri").asString().replaceFirst("\\?fhir_vs$", "")
@@ -615,18 +646,38 @@ public final class ConceptMapLoaderUtil {
       throw FhirUtilityR4.exception("Unable to determine information about the map target",
           IssueType.INVALID, HttpServletResponse.SC_EXPECTATION_FAILED);
     }
+
+    String toVersionHint = null;
+    if (root.has("group") && root.get("group").isArray() && !root.get("group").isEmpty()) {
+      final JsonNode group0 = root.path("group").get(0);
+      final String targetVersion = group0.path("targetVersion").asString(null);
+      if (!StringUtility.isEmpty(targetVersion)) {
+        toVersionHint = targetVersion;
+      } else {
+        final String[] targetParts = splitCanonical(group0.path("target").asString(null));
+        toVersionHint = targetParts[1];
+      }
+    }
+    final String[] toCanonical = splitCanonical(toTerminology);
+    toTerminology = toCanonical[0];
+    if (toVersionHint == null) {
+      toVersionHint = toCanonical[1];
+    }
+
     final TerminologyRef toRef = new TerminologyRef();
     toRef.setUri(toTerminology);
     toRef.setPublisher(root.path("publisher").asString());
-    toRef.setVersion(version);
+    toRef.setVersion(normalizeVersionHint(toVersionHint, version));
     toRef.setAbbreviation(toAbbreviation);
 
-    // Attempt to "find" the to terminology
-    list = service.find(
-        new SearchParameters("uri:" + StringUtility.escapeQuery(toTerminology), 0, 1, null, null),
-        Terminology.class);
-    if (list.getItems().size() > 0) {
-      toRef.setAbbreviation(list.getItems().get(0).getAbbreviation());
+    final Terminology toMatch = TerminologyUtility.findByUriAndVersion(service, toTerminology,
+        toVersionHint, toAbbreviation);
+    if (toMatch != null) {
+      toRef.setAbbreviation(toMatch.getAbbreviation());
+      toRef.setVersion(toMatch.getVersion());
+      if (!StringUtility.isEmpty(toMatch.getPublisher())) {
+        toRef.setPublisher(toMatch.getPublisher());
+      }
     }
 
     mapset.setFromTerminology(fromRef.getAbbreviation());
@@ -638,6 +689,11 @@ public final class ConceptMapLoaderUtil {
     mapset.setToPublisher(toRef.getPublisher());
     mapset.setToVersion(toRef.getVersion());
     mapset.getAttributes().put("fhirTargetUri", toRef.getUri());
+
+    LOGGER.info(
+        "ConceptMap mapset from/to: fromTerminology={} fromVersion={} toTerminology={} toVersion={}",
+        mapset.getFromTerminology(), mapset.getFromVersion(), mapset.getToTerminology(),
+        mapset.getToVersion());
 
     final JsonNode identifiersNode = root.get("identifier");
     final String identifierCode = FhirIdentifierUtil.firstValue(identifiersNode);
@@ -677,6 +733,50 @@ public final class ConceptMapLoaderUtil {
    */
   private static String fromToKey(final String fromCode, final String toCode) {
     return fromCode + '\0' + (toCode != null ? toCode : "");
+  }
+
+  /**
+   * Splits a FHIR Canonical {@code uri|version} into uri and version. When there is no pipe, version
+   * is null.
+   *
+   * @param value the canonical or plain URI
+   * @return array of [uri, version]; uri may be null if value is null
+   */
+  private static String[] splitCanonical(final String value) {
+    if (value == null) {
+      return new String[] {
+          null, null
+      };
+    }
+    final int pipe = value.indexOf('|');
+    if (pipe < 0) {
+      return new String[] {
+          value, null
+      };
+    }
+    final String uri = value.substring(0, pipe);
+    final String ver = pipe + 1 < value.length() ? value.substring(pipe + 1) : null;
+    return new String[] {
+        uri, StringUtility.isEmpty(ver) ? null : ver
+    };
+  }
+
+  /**
+   * Uses the version hint when present (SNOMED URI versions stripped to the trailing segment),
+   * otherwise the ConceptMap resource version.
+   *
+   * @param versionHint the group source/target version
+   * @param fallback the ConceptMap.version
+   * @return the version to store when no Terminology match is found
+   */
+  private static String normalizeVersionHint(final String versionHint, final String fallback) {
+    if (StringUtility.isEmpty(versionHint)) {
+      return fallback;
+    }
+    if (versionHint.contains("/")) {
+      return versionHint.replaceFirst(".*/", "");
+    }
+    return versionHint;
   }
 
   /**

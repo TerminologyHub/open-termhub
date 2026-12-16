@@ -243,6 +243,37 @@ public class ConceptMapProviderR5 implements IResourceProvider {
           }
           continue;
         }
+        if (identifier != null && (!cm.hasIdentifier()
+            || !FhirUtility.compareString(identifier, cm.getIdentifierFirstRep().getValue()))) {
+          if (logger.isDebugEnabled()) {
+            logger.debug("  SKIP identifier mismatch");
+          }
+          continue;
+        }
+        if (description != null && !FhirUtility.compareString(description, cm.getDescription())) {
+          if (logger.isDebugEnabled()) {
+            logger.debug("  SKIP description mismatch = {}", cm.getDescription());
+          }
+          continue;
+        }
+        if (name != null && !FhirUtility.compareString(name, cm.getName())) {
+          if (logger.isDebugEnabled()) {
+            logger.debug("  SKIP name mismatch = {}", cm.getName());
+          }
+          continue;
+        }
+        if (publisher != null && !FhirUtility.compareString(publisher, cm.getPublisher())) {
+          if (logger.isDebugEnabled()) {
+            logger.debug("  SKIP publisher mismatch = {}", cm.getPublisher());
+          }
+          continue;
+        }
+        if (title != null && !FhirUtility.compareString(title, cm.getTitle())) {
+          if (logger.isDebugEnabled()) {
+            logger.debug("  SKIP title mismatch = {}", cm.getTitle());
+          }
+          continue;
+        }
 
         // For sourceSystem and targetSystem
         // Match https://loinc.org to https://loinc.org/vs

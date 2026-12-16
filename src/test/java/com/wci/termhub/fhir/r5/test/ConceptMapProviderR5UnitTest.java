@@ -155,8 +155,8 @@ public class ConceptMapProviderR5UnitTest extends AbstractFhirR5ServerTest {
   @Test
   public void testFindConceptMapsByTitle() throws Exception {
 
-    // Given
-    final StringParam title = new StringParam("SNOMEDCT_US-ICD10CM");
+    // Given — exact match so shared-index fixtures with SNOMEDCT_US-ICD10CM-* titles do not match
+    final StringParam title = new StringParam("SNOMEDCT_US-ICD10CM", true);
 
     // Test finding by title
     final Bundle bundle = provider.findConceptMaps(request, details,
@@ -234,8 +234,8 @@ public class ConceptMapProviderR5UnitTest extends AbstractFhirR5ServerTest {
   @Test
   public void testFindConceptMapsByVersion() throws Exception {
 
-    // Given
-    final StringParam version = new StringParam(VERSION);
+    // Given — exact match so shared-index fixtures with 20260901-* versions do not match
+    final StringParam version = new StringParam(VERSION, true);
 
     // When
     final Bundle bundle = provider.findConceptMaps(request, details,
