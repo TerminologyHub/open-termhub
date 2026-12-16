@@ -97,4 +97,23 @@ public class ConceptMapLoadR4UnitTest extends AbstractFhirR4ServerTest {
     assertThat(b999.getRule()).isEqualTo("OTHERWISE TRUE");
   }
 
+  /**
+   * No-target sandbox mappings use toName "No target" instead of "Unable to determine name".
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  public void testNoTargetMappingsHaveNoTargetName() throws Exception {
+    // Fixture: 609623002 is noMap with a target that has no code
+    final SearchParameters params =
+        new SearchParameters("from.code:609623002", null, 50, null, null);
+    final ResultList<Mapping> results = searchService.find(params, Mapping.class);
+    assertThat(results.getItems()).isNotEmpty();
+    for (final Mapping mapping : results.getItems()) {
+      assertThat(mapping.getMapset().getAbbreviation()).isEqualTo("SNOMEDCT_US-ICD10CM");
+      assertThat(mapping.getTo().getCode()).isNull();
+      assertThat(mapping.getTo().getName()).isEqualTo("No target");
+    }
+  }
+
 }
