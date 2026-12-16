@@ -488,7 +488,7 @@ public class FhirR4RestUnitTest extends AbstractFhirR4ServerTest {
   @Order(FIND)
   public void testCodeSystemById() throws Exception {
     // Arrange
-    final String csId = CodeSystemLoaderUtil.mapOriginalId("3e076cb1-02d2-4894-a1cb-a8ff8b76d3e6");
+    final String csId = CodeSystemLoaderUtil.mapOriginalId("69e4644c-a304-4aca-b6c6-12283dc3db2f");
     final String endpoint = LOCALHOST + port + FHIR_CODESYSTEM + "/" + csId;
     LOGGER.info("endpoint = {}", endpoint);
 
@@ -544,7 +544,7 @@ public class FhirR4RestUnitTest extends AbstractFhirR4ServerTest {
   @Test
   @Order(FIND)
   public void testCodeSystemByAbbreviation() throws Exception {
-    final String csId = CodeSystemLoaderUtil.mapOriginalId("3e076cb1-02d2-4894-a1cb-a8ff8b76d3e6");
+    final String csId = CodeSystemLoaderUtil.mapOriginalId("69e4644c-a304-4aca-b6c6-12283dc3db2f");
     final String endpoint = LOCALHOST + port + FHIR_CODESYSTEM + "/SNOMEDCT_US";
     LOGGER.info("endpoint = {}", endpoint);
 
@@ -655,7 +655,7 @@ public class FhirR4RestUnitTest extends AbstractFhirR4ServerTest {
   @Order(FIND)
   public void testCodeSystemValidateCodeById() throws Exception {
     // Arrange
-    final String csId = CodeSystemLoaderUtil.mapOriginalId("6a693b00-93e3-44f4-9cf2-757a686daa0f");
+    final String csId = CodeSystemLoaderUtil.mapOriginalId("59da0e12-363e-4c18-b8c1-00b80c4bc74d");
     final String code = "E10";
     final String validateParams = "/$validate-code?code=" + code;
     final String endpoint = LOCALHOST + port + FHIR_CODESYSTEM + "/" + csId + validateParams;
@@ -717,7 +717,7 @@ public class FhirR4RestUnitTest extends AbstractFhirR4ServerTest {
   @Order(FIND)
   public void testCodeSystemSubsumesById() throws Exception {
     // Arrange
-    final String csId = CodeSystemLoaderUtil.mapOriginalId("eaa8651d-0a71-4bbf-8807-ac973b486137");
+    final String csId = CodeSystemLoaderUtil.mapOriginalId("a79d0ed1-18b0-490a-9d4f-2f211b957d9e");
     final String codeA = "73211009";
     final String codeB = "727499001";
     final String subsumesParams = "/$subsumes?codeA=" + codeA + "&codeB=" + codeB;
@@ -833,7 +833,7 @@ public class FhirR4RestUnitTest extends AbstractFhirR4ServerTest {
   public void testCodeSystemLookupById() throws Exception {
     // Arrange
     final String system =
-        CodeSystemLoaderUtil.mapOriginalId("eaa8651d-0a71-4bbf-8807-ac973b486137");
+        CodeSystemLoaderUtil.mapOriginalId("a79d0ed1-18b0-490a-9d4f-2f211b957d9e");
     final String code = "73211009";
     final String lookupParams = "/$lookup?code=" + code;
     final String endpoint = LOCALHOST + port + FHIR_CODESYSTEM + "/" + system + lookupParams;
@@ -921,7 +921,7 @@ public class FhirR4RestUnitTest extends AbstractFhirR4ServerTest {
   public void testCodeSystemLookupWithDefinition() throws Exception {
     // Arrange
     final String system =
-        CodeSystemLoaderUtil.mapOriginalId("eaa8651d-0a71-4bbf-8807-ac973b486137");
+        CodeSystemLoaderUtil.mapOriginalId("a79d0ed1-18b0-490a-9d4f-2f211b957d9e");
     final String code = "723277005"; // Concept with definition
     final String lookupParams = "/$lookup?code=" + code;
     final String endpoint = LOCALHOST + port + FHIR_CODESYSTEM + "/" + system + lookupParams;
@@ -1046,7 +1046,7 @@ public class FhirR4RestUnitTest extends AbstractFhirR4ServerTest {
   public void testValueSetById() throws Exception {
     // Arrange
     final String vsId =
-        CodeSystemLoaderUtil.mapOriginalId("eaa8651d-0a71-4bbf-8807-ac973b486137") + "_entire";
+        CodeSystemLoaderUtil.mapOriginalId("a79d0ed1-18b0-490a-9d4f-2f211b957d9e") + "_entire";
     final String endpoint = LOCALHOST + port + FHIR_VALUESET + "/" + vsId;
     LOGGER.info("endpoint = {}", endpoint);
 
@@ -1081,7 +1081,7 @@ public class FhirR4RestUnitTest extends AbstractFhirR4ServerTest {
   @Test
   @Order(FIND)
   public void testValueSetBySubsetCode() throws Exception {
-    final String vsId = ValueSetLoaderUtil.mapOriginalId("c834904b-2c85-4a29-ac64-bb7a1aa5d8b8");
+    final String vsId = ValueSetLoaderUtil.mapOriginalId("2fedcf46-c7dc-4fc0-8838-bfc36abd87e5");
     final String endpoint = LOCALHOST + port + FHIR_VALUESET + "/731000124108";
     LOGGER.info("endpoint = {}", endpoint);
 
@@ -1241,7 +1241,7 @@ public class FhirR4RestUnitTest extends AbstractFhirR4ServerTest {
   public void testValueSetValidateCodeById() throws Exception {
     // Arrange
     final String vsId =
-        CodeSystemLoaderUtil.mapOriginalId("eaa8651d-0a71-4bbf-8807-ac973b486137") + "_entire";
+        CodeSystemLoaderUtil.mapOriginalId("a79d0ed1-18b0-490a-9d4f-2f211b957d9e") + "_entire";
     final String code = "73211009";
     final String validateParams = "/$validate-code?code=" + code;
     final String endpoint = LOCALHOST + port + FHIR_VALUESET + "/" + vsId + validateParams;
@@ -1320,7 +1320,7 @@ public class FhirR4RestUnitTest extends AbstractFhirR4ServerTest {
     // Arrange
     // This id is from CodeSystem-snomedct-sandbox-20260901-r{4,5}.json
     final String vsId =
-        CodeSystemLoaderUtil.mapOriginalId("eaa8651d-0a71-4bbf-8807-ac973b486137") + "_entire";
+        CodeSystemLoaderUtil.mapOriginalId("a79d0ed1-18b0-490a-9d4f-2f211b957d9e") + "_entire";
 
     final int count = 50;
     final String expandParams = "/$expand?count=" + count;
@@ -2488,7 +2488,7 @@ public class FhirR4RestUnitTest extends AbstractFhirR4ServerTest {
   @Test
   @Order(FIND)
   public void testCodeSystemVreadHistoryVersion1ReturnsOk() throws Exception {
-    final String csId = CodeSystemLoaderUtil.mapOriginalId("3e076cb1-02d2-4894-a1cb-a8ff8b76d3e6");
+    final String csId = CodeSystemLoaderUtil.mapOriginalId("69e4644c-a304-4aca-b6c6-12283dc3db2f");
     final String endpoint = LOCALHOST + port + FHIR_CODESYSTEM + "/" + csId + "/_history/1";
     LOGGER.info("Testing endpoint: {}", endpoint);
 
@@ -2510,7 +2510,7 @@ public class FhirR4RestUnitTest extends AbstractFhirR4ServerTest {
   @Test
   @Order(FIND)
   public void testCodeSystemVreadHistoryVersionNonExistentReturnsNotFound() throws Exception {
-    final String csId = CodeSystemLoaderUtil.mapOriginalId("3e076cb1-02d2-4894-a1cb-a8ff8b76d3e6");
+    final String csId = CodeSystemLoaderUtil.mapOriginalId("69e4644c-a304-4aca-b6c6-12283dc3db2f");
     final String endpoint = LOCALHOST + port + FHIR_CODESYSTEM + "/" + csId + "/_history/22";
     LOGGER.info("Testing endpoint: {}", endpoint);
 

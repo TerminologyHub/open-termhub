@@ -1,0 +1,40 @@
+{
+  "resourceType" : "ConceptMap",
+  "id" : "cm-shared-uri-no-version-hint-r5",
+  "url" : "http://snomed.info/sct?fhir_cm=shared-uri-no-version-hint-r5",
+  "identifier" : [ {
+    "system" : "https://terminologyhub.com/model/mapset/code",
+    "value" : "shared-uri-no-version-hint-r5"
+  } ],
+  "version" : "shared-uri-novhint-r5",
+  "name" : "Shared URI no version hint uses title SNOMEDCT_US",
+  "title" : "SNOMEDCT_US-ICD10CM-NOV",
+  "status" : "active",
+  "publisher" : "SANDBOX",
+  "date" : "2026-09-01T00:00:00-07:00",
+  "sourceScopeUri" : "http://snomed.info/sct?fhir_vs",
+  "targetScopeUri" : "http://hl7.org/fhir/sid/icd-10-cm?fhir_vs",
+  "group" : [ {
+    "source" : "http://snomed.info/sct",
+    "target" : "http://hl7.org/fhir/sid/icd-10-cm",
+    "element" : [ {
+      "code" : "73211009",
+      "display" : "Diabetes mellitus",
+      "target" : [ {
+        "code" : "E11.9",
+        "display" : "Type 2 diabetes mellitus without complications",
+        "relationship" : "related-to",
+        "extension" : [ {
+          "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-group",
+          "valueString" : "1"
+        }, {
+          "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-rule",
+          "valueString" : "TRUE"
+        }, {
+          "url" : "https://terminologyhub.com/fhir/StructureDefinition/concept-map-priority",
+          "valueString" : "1"
+        } ]
+      } ]
+    } ]
+  } ]
+}

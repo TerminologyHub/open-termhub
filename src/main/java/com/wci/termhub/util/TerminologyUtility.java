@@ -1516,6 +1516,148 @@ public final class TerminologyUtility {
   }
 
   /**
+   * Finds a terminology by FHIR system URI, preferring a match on {@code version} or
+   * {@code attributes.fhirVersion}.
+   *
+   * @param service the service
+   * @param uri the CodeSystem / system URI
+   * @param versionHint the version or attributes.fhirVersion to match (may be null)
+   * @return the matching terminology, or null if none found
+   * @throws Exception the exception
+   */
+  public static Terminology findByUriAndVersion(final EntityRepositoryService service,
+    final String uri, final String versionHint) throws Exception {
+    return findByUriAndVersion(service, uri, versionHint, null);
+  }
+
+  /**
+   * Finds a terminology by FHIR system URI, preferring a match on {@code version} or
+   * {@code attributes.fhirVersion}. When multiple terminologies share the same URI (e.g. SNOMEDCT
+   * and SNOMEDCT_US), a version hint disambiguates via the full FHIR version string stored in
+   * {@code attributes.fhirVersion}. If the version hint is missing or unmatched, prefers a
+   * candidate whose abbreviation matches {@code abbreviationHint} (e.g. ConceptMap title).
+   * Otherwise returns the candidate with the most recent {@code releaseDate}.
+   *
+   * @param service the service
+   * @param uri the CodeSystem / system URI
+   * @param versionHint the version or attributes.fhirVersion to match (may be null)
+   * @param abbreviationHint preferred abbreviation when version cannot disambiguate (may be null)
+   * @return the matching terminology, or null if none found
+   * @throws Exception the exception
+   */
+  public static Terminology findByUriAndVersion(final EntityRepositoryService service,
+    final String uri, final String versionHint, final String abbreviationHint) throws Exception {
+    if (StringUtility.isEmpty(uri)) {
+      return null;
+    }
+    final SearchParameters params =
+        new SearchParameters("uri:" + StringUtility.escapeQuery(uri), null, 100, null, null);
+    final ResultList<Terminology> results = service.find(params, Terminology.class);
+    if (results == null || results.getItems() == null || results.getItems().isEmpty()) {
+      logger.info("findByUriAndVersion: no Terminology for uri={} versionHint={}", uri,
+          versionHint);
+      return null;
+    }
+    final List<Terminology> items = results.getItems();
+    logger.info(
+        "findByUriAndVersion: uri={} versionHint={} abbreviationHint={} candidates={}", uri,
+        versionHint, abbreviationHint, items.size());
+    for (final Terminology candidate : items) {
+      final Map<String, String> attributes = candidate.getAttributes();
+      final String fhirVersion = attributes != null ? attributes.get("fhirVersion") : null;
+      logger.info(
+          "findByUriAndVersion: candidate abbreviation={} version={} fhirVersion={} releaseDate={}",
+          candidate.getAbbreviation(), candidate.getVersion(), fhirVersion,
+          candidate.getReleaseDate());
+    }
+    if (!StringUtility.isEmpty(versionHint)) {
+      for (final Terminology candidate : items) {
+        if (versionHint.equals(candidate.getVersion())) {
+          logger.info("findByUriAndVersion: matched version field -> {}",
+              candidate.getAbbreviation());
+          return candidate;
+        }
+        final Map<String, String> attributes = candidate.getAttributes();
+        if (attributes != null && versionHint.equals(attributes.get("fhirVersion"))) {
+          logger.info("findByUriAndVersion: matched attributes.fhirVersion -> {}",
+              candidate.getAbbreviation());
+          return candidate;
+        }
+      }
+      logger.info("findByUriAndVersion: no version/fhirVersion match for hint={}", versionHint);
+    } else {
+      logger.info("findByUriAndVersion: versionHint empty");
+    }
+    if (!StringUtility.isEmpty(abbreviationHint)) {
+      for (final Terminology candidate : items) {
+        if (abbreviationHint.equals(candidate.getAbbreviation())) {
+          logger.info("findByUriAndVersion: matched abbreviationHint -> {}",
+              candidate.getAbbreviation());
+          return candidate;
+        }
+      }
+      logger.info("findByUriAndVersion: no abbreviation match for hint={}", abbreviationHint);
+    }
+    final Terminology latest = getLatestTerminologyByReleaseDate(items);
+    logger.info("findByUriAndVersion: releaseDate fallback -> {}",
+        latest != null ? latest.getAbbreviation() : null);
+    return latest;
+  }
+
+  /**
+   * Returns the candidate with the most recent parseable {@code releaseDate}. Falls back to
+   * {@link #getLatestTerminology(List)} when no dates can be parsed.
+   *
+   * @param candidates the candidates
+   * @return the latest by release date, or null if empty
+   */
+  public static Terminology getLatestTerminologyByReleaseDate(final List<Terminology> candidates) {
+    if (candidates == null || candidates.isEmpty()) {
+      return null;
+    }
+    if (candidates.size() == 1) {
+      return candidates.get(0);
+    }
+    Terminology best = null;
+    Date bestDate = null;
+    for (final Terminology candidate : candidates) {
+      final Date date = parseReleaseDate(candidate.getReleaseDate());
+      if (date == null) {
+        continue;
+      }
+      if (bestDate == null || date.compareTo(bestDate) > 0) {
+        bestDate = date;
+        best = candidate;
+      }
+    }
+    if (best != null) {
+      return best;
+    }
+    return getLatestTerminology(candidates);
+  }
+
+  /**
+   * Parses a terminology releaseDate string (ISO-8601 with timezone or yyyy-MM-dd).
+   *
+   * @param releaseDate the release date
+   * @return the date, or null if missing/unparseable
+   */
+  private static Date parseReleaseDate(final String releaseDate) {
+    if (StringUtility.isEmpty(releaseDate)) {
+      return null;
+    }
+    try {
+      if (releaseDate.contains("T")) {
+        return Date.from(java.time.Instant.parse(releaseDate));
+      }
+      final String day = releaseDate.substring(0, Math.min(10, releaseDate.length()));
+      return DateUtility.DATE_YYYY_MM_DD_DASH.parse(day);
+    } catch (final Exception e) {
+      return null;
+    }
+  }
+
+  /**
    * Removes the terminology and related concepts, relationships, etc.
    *
    * @param searchService the search service

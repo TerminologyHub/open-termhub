@@ -1547,11 +1547,13 @@ private static void applyComposeExcludesR4(final EntityRepositoryService service
   }
 
   /**
-   * Find terminology for system URI, preferring publisher and version when present.
+   * Find terminology for system URI, matching {@code version} or {@code attributes.fhirVersion}
+   * when present so shared URIs (e.g. SNOMEDCT vs SNOMEDCT_US) are not conflated. Falls back to the
+   * most recent {@code releaseDate} when version is missing or unmatched.
    *
    * @param service the service
    * @param systemUri the system uri
-   * @param publisher the publisher
+   * @param publisher the publisher (unused; retained for call-site compatibility)
    * @param version the version
    * @return the terminology
    */
@@ -1561,50 +1563,12 @@ private static void applyComposeExcludesR4(final EntityRepositoryService service
       return null;
     }
     try {
-      if (!StringUtility.isEmpty(version)) {
-        final Terminology exact = findTerminologies(service,
-            StringUtility.composeQuery("AND", StringUtility.escapeKeywordField("uri", systemUri),
-                StringUtility.escapeKeywordField("publisher", publisher),
-                StringUtility.escapeKeywordField("version", version)));
-        if (exact != null) {
-          return exact;
-        }
-      }
-      Terminology byPublisher = findTerminologies(service, StringUtility.composeQuery("AND",
-          StringUtility.escapeKeywordField("uri", systemUri),
-          StringUtility.escapeKeywordField("publisher", publisher)));
-      if (byPublisher != null) {
-        return byPublisher;
-      }
-      return findTerminologies(service, StringUtility.escapeKeywordField("uri", systemUri));
+      return TerminologyUtility.findByUriAndVersion(service, systemUri, version);
     } catch (final Exception e) {
-      LOGGER.warn("Failed to lookup terminology for URI {}: {}", systemUri, e.getMessage());
+      LOGGER.warn("Failed to lookup terminology for URI {} (publisher={}): {}", systemUri,
+          publisher, e.getMessage());
       return null;
     }
-  }
-
-  /**
-   * Find terminologies and pick latest when several match.
-   *
-   * @param service the service
-   * @param query the query
-   * @return the terminology
-   * @throws Exception the exception
-   */
-  private static Terminology findTerminologies(final EntityRepositoryService service,
-    final String query) throws Exception {
-    if (StringUtility.isEmpty(query)) {
-      return null;
-    }
-    final SearchParameters params = new SearchParameters(query, null, 100, null, null);
-    final ResultList<Terminology> results = service.find(params, Terminology.class);
-    if (results == null || results.getItems() == null || results.getItems().isEmpty()) {
-      return null;
-    }
-    if (results.getItems().size() == 1) {
-      return results.getItems().get(0);
-    }
-    return TerminologyUtility.getLatestTerminology(results.getItems());
   }
 
   /**

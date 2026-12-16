@@ -24,6 +24,7 @@ import org.springframework.core.io.Resource;
 
 import com.wci.termhub.algo.DefaultProgressListener;
 import com.wci.termhub.model.Mapping;
+import com.wci.termhub.model.Mapset;
 import com.wci.termhub.model.ResultList;
 import com.wci.termhub.model.SearchParameters;
 import com.wci.termhub.service.EntityRepositoryService;
@@ -114,6 +115,59 @@ public class ConceptMapLoadR4UnitTest extends AbstractFhirR4ServerTest {
       assertThat(mapping.getTo().getCode()).isNull();
       assertThat(mapping.getTo().getName()).isEqualTo("No target");
     }
+  }
+
+  /**
+   * Happy path: US module sourceVersion wins over title prefix SNOMEDCT.
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  public void testSharedUriVersionHintResolvesSnomedCtUs() throws Exception {
+    final Resource resource = new ClassPathResource(
+        "data/ConceptMap-snomedct_us-icd10cm-version-hint-r4.json",
+        ConceptMapLoadR4UnitTest.class.getClassLoader());
+    ConceptMapLoaderUtil.loadConceptMap(searchService, resource.getFile(), ConceptMap.class,
+        new DefaultProgressListener());
+
+    final ResultList<Mapset> mapsets = searchService.find(
+        new SearchParameters("version:shared-uri-verhint-r4", null, 10, null, null), Mapset.class);
+    assertThat(mapsets.getItems()).isNotEmpty();
+    final Mapset mapset = mapsets.getItems().get(0);
+    assertThat(mapset.getFromTerminology()).isEqualTo("SNOMEDCT_US");
+    assertThat(mapset.getAbbreviation()).isEqualTo("SNOMEDCT-ICD10CM-VER");
+
+    final ResultList<Mapping> mappings = searchService.find(
+        new SearchParameters("mapset.version:shared-uri-verhint-r4", null, 10, null, null),
+        Mapping.class);
+    assertThat(mappings.getItems()).isNotEmpty();
+    assertThat(mappings.getItems().get(0).getFrom().getTerminology()).isEqualTo("SNOMEDCT_US");
+  }
+
+  /**
+   * No version hint: title abbreviation SNOMEDCT_US wins over releaseDate among URI twins.
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  public void testSharedUriNoVersionHintUsesTitleAbbreviation() throws Exception {
+    final Resource resource = new ClassPathResource(
+        "data/ConceptMap-snomedct_us-icd10cm-no-version-hint-r4.json",
+        ConceptMapLoadR4UnitTest.class.getClassLoader());
+    ConceptMapLoaderUtil.loadConceptMap(searchService, resource.getFile(), ConceptMap.class,
+        new DefaultProgressListener());
+
+    final ResultList<Mapset> mapsets = searchService.find(
+        new SearchParameters("version:shared-uri-novhint-r4", null, 10, null, null), Mapset.class);
+    assertThat(mapsets.getItems()).isNotEmpty();
+    assertThat(mapsets.getItems().get(0).getFromTerminology()).isEqualTo("SNOMEDCT_US");
+    assertThat(mapsets.getItems().get(0).getAbbreviation()).isEqualTo("SNOMEDCT_US-ICD10CM-NOV");
+
+    final ResultList<Mapping> mappings = searchService.find(
+        new SearchParameters("mapset.version:shared-uri-novhint-r4", null, 10, null, null),
+        Mapping.class);
+    assertThat(mappings.getItems()).isNotEmpty();
+    assertThat(mappings.getItems().get(0).getFrom().getTerminology()).isEqualTo("SNOMEDCT_US");
   }
 
 }
