@@ -319,8 +319,11 @@ public final class ConceptMapLoaderUtil {
 
                   final String targetCode =
                       targetNode.has("code") ? targetNode.get("code").asString() : null;
-                  final String targetName = targetNode.has("display")
-                      ? targetNode.get("display").asString() : "Unable to determine name";
+                  final boolean noTarget =
+                      targetCode == null || "NOCODE".equals(targetCode);
+                  final String targetName = noTarget ? "No target"
+                      : (targetNode.has("display") ? targetNode.get("display").asString()
+                          : "Unable to determine name");
 
                   // Create mapping
                   final Mapping mapping = new Mapping();
@@ -332,17 +335,15 @@ public final class ConceptMapLoaderUtil {
                   mapping.setFrom(fromConcept);
 
                   // Set target concept
-                  final Concept existingToConcept =
-                      (targetCode == null || targetCode.equals("NOCODE")) ? null
-                          : TerminologyUtility.getConcept(service, mapset.getToTerminology(),
-                              mapset.getToPublisher(), mapset.getToVersion(), targetCode);
+                  final Concept existingToConcept = noTarget ? null
+                      : TerminologyUtility.getConcept(service, mapset.getToTerminology(),
+                          mapset.getToPublisher(), mapset.getToVersion(), targetCode);
 
                   ConceptRef toConcept = null;
                   if (existingToConcept == null) {
                     toConcept = new ConceptRef();
                     toConcept.setCode(targetCode);
-                    toConcept.setName(targetCode != null && targetCode.equals("NOCODE")
-                        ? "No target" : targetName);
+                    toConcept.setName(targetName);
                     toConcept.setTerminology(mapset.getToTerminology());
                     toConcept.setPublisher(mapset.getToPublisher());
                     toConcept.setVersion(mapset.getToVersion());
