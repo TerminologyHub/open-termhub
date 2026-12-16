@@ -9,6 +9,7 @@
  */
 package com.wci.termhub.fhir.r4.test;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.List;
@@ -22,11 +23,14 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 
 import com.wci.termhub.algo.DefaultProgressListener;
+import com.wci.termhub.model.Mapping;
+import com.wci.termhub.model.ResultList;
+import com.wci.termhub.model.SearchParameters;
 import com.wci.termhub.service.EntityRepositoryService;
 import com.wci.termhub.util.ConceptMapLoaderUtil;
 
 /**
- * Test class for loading FHIR R5 ConceptMap files.
+ * Test class for loading FHIR R4 ConceptMap files.
  */
 public class ConceptMapLoadR4UnitTest extends AbstractFhirR4ServerTest {
 
@@ -66,6 +70,31 @@ public class ConceptMapLoadR4UnitTest extends AbstractFhirR4ServerTest {
         throw e;
       }
     }
+  }
+
+  /**
+   * Loaded sandbox ConceptMap mappings expose group, rule, and priority fields.
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  public void testLoadedMappingsHaveGroupRulePriority() throws Exception {
+    final SearchParameters params =
+        new SearchParameters("from.code:40733004", null, 50, null, null);
+    final ResultList<Mapping> results = searchService.find(params, Mapping.class);
+    assertThat(results.getItems()).isNotEmpty();
+    for (final Mapping mapping : results.getItems()) {
+      assertThat(mapping.getMapset().getAbbreviation()).isEqualTo("SNOMEDCT_US-ICD10CM");
+      assertThat(mapping.getGroup()).isNotBlank();
+      assertThat(mapping.getRule()).isNotBlank();
+      assertThat(mapping.getPriority()).isNotBlank();
+    }
+    // Fixture: 40733004 → B99.9 has group 1, priority 2, rule OTHERWISE TRUE
+    final Mapping b999 = results.getItems().stream()
+        .filter(m -> "B99.9".equals(m.getTo().getCode())).findFirst().orElseThrow();
+    assertThat(b999.getGroup()).isEqualTo("1");
+    assertThat(b999.getPriority()).isEqualTo("2");
+    assertThat(b999.getRule()).isEqualTo("OTHERWISE TRUE");
   }
 
 }

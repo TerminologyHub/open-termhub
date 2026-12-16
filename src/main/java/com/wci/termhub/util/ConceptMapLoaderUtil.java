@@ -364,21 +364,24 @@ public final class ConceptMapLoaderUtil {
                         targetNode.path("comment").asString());
                   }
 
-                  // Set mapping attributes from extensions
+                  // Set mapping fields from extensions
                   if (targetNode.has("extension")) {
                     for (final JsonNode extension : targetNode.get("extension")) {
 
-                      final String url = extension.get("url").asString();
-                      final String valueString = extension.get("valueString").asString();
+                      final String url = extension.path("url").asString();
+                      final String valueString = extension.path("valueString").asString();
+                      if (!isNotBlank(valueString)) {
+                        continue;
+                      }
 
                       if (url.endsWith("concept-map-group")) {
-                        mapping.getAttributes().put("group", valueString);
+                        mapping.setGroup(valueString);
                       } else if (url.endsWith("concept-map-rule")) {
-                        mapping.getAttributes().put("rule", valueString);
+                        mapping.setRule(valueString);
                       } else if (url.endsWith("concept-map-priority")) {
-                        mapping.getAttributes().put("priority", valueString);
+                        mapping.setPriority(valueString);
                       } else if (url.endsWith("concept-map-advice")) {
-                        mapping.getAttributes().put("advice", valueString);
+                        mapping.getAdvice().add(valueString);
                       }
                     }
                   }

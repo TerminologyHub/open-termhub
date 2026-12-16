@@ -1229,8 +1229,9 @@ public class TerminologyServiceRestImplUnitTest extends AbstractTerminologyServe
       assertThat(mapping.getMapset()).isNotNull();
       assertThat(mapping.getFrom()).isNotNull();
       assertThat(mapping.getTo()).isNotNull();
-      // assertThat(mapping.getGroup()).isNotNull();
-      // assertThat(mapping.getPriority()).isNotNull();
+      assertThat(mapping.getGroup()).isNotBlank();
+      assertThat(mapping.getPriority()).isNotBlank();
+      assertThat(mapping.getRule()).isNotBlank();
     }
   }
 
@@ -1283,10 +1284,10 @@ public class TerminologyServiceRestImplUnitTest extends AbstractTerminologyServe
       assertNotNull(mapping.getTo().getName());
       assertEquals("ICD10CM", mapping.getTo().getTerminology());
 
-      // attributes
-      assertNotNull(mapping.getAttributes().get("rule"));
-      assertNotNull(mapping.getAttributes().get("priority"));
-      assertNotNull(mapping.getAttributes().get("group"));
+      // concept-map-group / rule / priority extensions → first-class fields
+      assertThat(mapping.getGroup()).isNotBlank();
+      assertThat(mapping.getRule()).isNotBlank();
+      assertThat(mapping.getPriority()).isNotBlank();
 
       assertNotNull(mapping.getType());
     }
@@ -1340,10 +1341,10 @@ public class TerminologyServiceRestImplUnitTest extends AbstractTerminologyServe
       assertNotNull(mapping.getTo().getName());
       assertEquals("ICD10CM", mapping.getTo().getTerminology());
 
-      // attributes
-      assertNotNull(mapping.getAttributes().get("rule"));
-      assertNotNull(mapping.getAttributes().get("priority"));
-      assertNotNull(mapping.getAttributes().get("group"));
+      // concept-map-group / rule / priority extensions → first-class fields
+      assertThat(mapping.getGroup()).isNotBlank();
+      assertThat(mapping.getRule()).isNotBlank();
+      assertThat(mapping.getPriority()).isNotBlank();
 
       assertNotNull(mapping.getType());
     }
