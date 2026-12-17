@@ -92,7 +92,10 @@
     "attribs": "Attributes",
     "notComputed": "Tree positions are not computed for this terminology.",
     "to": "to",
-    "of": "of"
+    "of": "of",
+    "mapsetOnly": "Mapset only",
+    "subsetOnly": "Subset only",
+    "downloadOnly": "Download only"
   },
   "mapset": {
     "mapset": "Mapset",
@@ -106,7 +109,8 @@
     "findMaps": "find all maps from this code",
     "na": "N/A",
     "notFound": "No Mappings found",
-    "searchPlaceholder": "Search Mappings"
+    "searchPlaceholder": "Search Mappings",
+    "searchMapsets": "Search Mapsets"
   },
   "subset": {
     "subsetMembers": "Subset Members",
@@ -115,7 +119,8 @@
     "code": "Subset Code",
     "name": "Subset Name",
     "notFound": "No Members found",
-    "searchPlaceholder": "Search Members"
+    "searchPlaceholder": "Search Members",
+    "searchSubsets": "Search Subsets"
   },
   "bulk": {
     "title": "Search Terms",
@@ -143,7 +148,8 @@
     "semanticTitle": "Pick semantic type",
     "clearInput": "Clear filter input",
     "pageSizeLabel": "Change Page Size",
-    "sizeLabelSmall": "Page Size"
+    "sizeLabelSmall": "Page Size",
+    "clearSearch": "Clear search"
   },
   "toastr": {
     "noTerms": "No terminologies found - this is likely because the container is still loading content and has not yet finished the first terminology.",

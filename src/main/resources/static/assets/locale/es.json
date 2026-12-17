@@ -92,7 +92,10 @@
     "attribs": "Atributos",
     "notComputed": "Las posiciones del árbol no se calculan para esta terminología.",
     "to": "a",
-    "of": "de"
+    "of": "de",
+    "mapsetOnly": "Solo Mapset",
+    "subsetOnly": "Solo Subconjunto",
+    "downloadOnly": "Solo descarga"
   },
   "mapset": {
     "mapset": "Mapa de Conjuntos",
@@ -106,7 +109,8 @@
     "findMaps": "encontrar todos los mapeos desde este código",
     "na": "N/A",
     "notFound": "No se encontraron Mapeos",
-    "searchPlaceholder": "Buscar Mapeos"
+    "searchPlaceholder": "Buscar Mapeos",
+    "searchMapsets": "Buscar Conjuntos de Mapas"
   },
   "subset": {
     "subsetMembers": "Miembros del Subconjunto",
@@ -115,7 +119,8 @@
     "code": "Código del Subconjunto",
     "name": "Nombre del Subconjunto",
     "notFound": "No se encontraron Miembros",
-    "searchPlaceholder": "Buscar Miembros"
+    "searchPlaceholder": "Buscar Miembros",
+    "searchSubsets": "Subconjuntos de Búsqueda"
   },
   "bulk": {
     "title": "Buscar Términos",
@@ -143,7 +148,8 @@
     "semanticTitle": "Elegir tipo semántico",
     "clearInput": "Limpiar entrada de filtro",
     "pageSizeLabel": "Cambiar Tamaño de Página",
-    "sizeLabelSmall": "Tamaño de Pág."
+    "sizeLabelSmall": "Tamaño de Pág.",
+    "clearSearch": "Búsqueda clara"
   },
   "toastr": {
     "noTerms": "No se han encontrado terminologías - probablemente esto se deba a que el contenedor sigue cargando contenido y aún no ha terminado la primera terminología.",
