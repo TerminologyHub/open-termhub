@@ -9,6 +9,7 @@
  */
 package com.wci.termhub.handler.test;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
@@ -52,9 +53,13 @@ public class BrowserQueryBuilderUnitTest {
    */
   @Test
   public void testIsCodeDetection() {
+    // v2-0368-UN / software-system-type-codes-evaluation are intentionally not codes
+    // (BrowserQueryBuilder.isCode N/A comments — not individual terminologies here).
     for (final String s : Arrays.asList("43189234", "C48123", "XE8CT", "PA007", "I51.2", "A01.5XXA",
-        "10234-1", "HGNC:12345", "v2-0368-UN")) {
+        "10234-1", "HGNC:12345")) {
       assertTrue(queryBuilder.isCode(s), "isCode should return true for " + s);
     }
+    assertFalse(queryBuilder.isCode("v2-0368-UN"),
+        "isCode should return false for multi-hyphen HL7 code systems");
   }
 }
