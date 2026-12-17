@@ -50,7 +50,7 @@ repositories {
 }
 
 group = 'com.wci.open-termhub'
-version = '1.4.0-202612'
+version = '1.4.1-202612'
 
 java {
     toolchain {
