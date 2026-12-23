@@ -156,6 +156,46 @@ public final class CodeSystemSupplementSupport {
   }
 
   /**
+   * Finds all loaded, non-supplement terminologies matching a supplement's
+   * target canonical (url or url|version).
+   *
+   * @param service the service
+   * @param canonical the CodeSystem.supplements canonical
+   * @return matching base terminologies (empty if none)
+   * @throws Exception on error
+   */
+  public static List<Terminology> findBaseTerminologies(final EntityRepositoryService service,
+    final String canonical) throws Exception {
+    final List<Terminology> result = new ArrayList<>();
+    final Canonical parts = parseCanonical(canonical);
+    if (parts == null || StringUtility.isEmpty(parts.getUrl())) {
+      return result;
+    }
+    final SearchParameters params = new SearchParameters();
+    if (parts.getVersion() == null) {
+      params.setQuery("uri:" + StringUtility.escapeQuery(parts.getUrl()));
+    } else {
+      params.setQuery(
+          StringUtility.composeQuery("AND", "uri:" + StringUtility.escapeQuery(parts.getUrl()),
+              "version:" + StringUtility.escapeQuery(parts.getVersion())));
+    }
+    params.setLimit(1000);
+    final ResultList<Terminology> list = service.find(params, Terminology.class);
+    for (final Terminology terminology : list.getItems()) {
+      if (!parts.getUrl().equals(terminology.getUri())) {
+        continue;
+      }
+      if (terminology.getAttributes() != null
+          && ("supplement".equals(terminology.getAttributes().get("fhirContent"))
+              || "false".equals(terminology.getAttributes().get("loaded")))) {
+        continue;
+      }
+      result.add(terminology);
+    }
+    return result;
+  }
+
+  /**
    * Collects valueset-supplement canonicals from stored Subset extension JSON.
    *
    * @param extensionJson stored fhirExtension JSON array
@@ -336,6 +376,91 @@ public final class CodeSystemSupplementSupport {
         requested.add(echo);
       }
     }
+  }
+
+  /**
+   * Finds all loaded supplements targeting a base CodeSystem.
+   *
+   * @param service the service
+   * @param baseUri base CodeSystem URL
+   * @param baseVersion base CodeSystem version
+   * @return supplement terminologies (empty if none)
+   * @throws Exception on error
+   */
+  public static List<Terminology> findLoadedSupplements(final EntityRepositoryService service,
+    final String baseUri, final String baseVersion) throws Exception {
+    final List<Terminology> result = new ArrayList<>();
+    if (service == null || baseUri == null || baseUri.isEmpty()) {
+      return result;
+    }
+    final SearchParameters params = new SearchParameters();
+    params.setQuery("attributes.fhirContent:supplement");
+    params.setLimit(1000);
+    final ResultList<Terminology> list = service.find(params, Terminology.class);
+    if (list == null || list.getItems() == null) {
+      return result;
+    }
+    for (final Terminology supplement : list.getItems()) {
+      if (supplement == null || supplement.getAttributes() == null
+          || !"supplement".equals(supplement.getAttributes().get("fhirContent"))
+          || StringUtility.isEmpty(supplement.getAttributes().get("fhirSupplements"))
+          || "false".equals(supplement.getAttributes().get("loaded"))) {
+        continue;
+      }
+      if (supplementsBase(supplement, baseUri, baseVersion)) {
+        result.add(supplement);
+      }
+    }
+    return result;
+  }
+
+  /**
+   * Appends canonicals of all loaded supplements targeting a base CodeSystem.
+   *
+   * @param service the service
+   * @param baseUri base CodeSystem URL
+   * @param baseVersion base CodeSystem version
+   * @param requested mutable list of requested supplement canonicals
+   * @throws Exception on error
+   */
+  public static void addLoadedSupplementCanonicals(final EntityRepositoryService service,
+    final String baseUri, final String baseVersion, final List<String> requested) throws Exception {
+    if (requested == null) {
+      return;
+    }
+    final Set<String> already = new LinkedHashSet<>(requested);
+    for (final Terminology supplement : findLoadedSupplements(service, baseUri, baseVersion)) {
+      final String echo = toUsedSupplementEcho(supplement);
+      if (echo != null && already.add(echo)) {
+        requested.add(echo);
+      }
+    }
+  }
+
+  /**
+   * Returns the concept with designations, properties and attributes from all
+   * loaded supplements of its terminology merged in.
+   *
+   * @param service the service
+   * @param terminology the base terminology
+   * @param concept the base concept
+   * @return merged concept, or {@code concept} when no supplement applies
+   * @throws Exception on error
+   */
+  public static Concept applyLoadedSupplements(final EntityRepositoryService service,
+    final Terminology terminology, final Concept concept) throws Exception {
+    if (terminology == null || concept == null || concept.getCode() == null) {
+      return concept;
+    }
+    Concept merged = concept;
+    for (final Terminology supplement : findLoadedSupplements(service, terminology.getUri(),
+        terminology.getVersion())) {
+      final Concept overlay = TerminologyUtility.getConcept(service, supplement, concept.getCode());
+      if (overlay != null) {
+        merged = mergeConcept(merged, overlay, toUsedSupplementEcho(supplement));
+      }
+    }
+    return merged;
   }
 
   /**

@@ -50,6 +50,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.wci.termhub.Application;
 import com.wci.termhub.algo.DefaultProgressListener;
 import com.wci.termhub.algo.TreePositionAlgorithm;
+import com.wci.termhub.fhir.util.CodeSystemSupplementSupport;
 import com.wci.termhub.handler.QueryBuilder;
 import com.wci.termhub.lucene.LuceneQueryBuilder;
 import com.wci.termhub.model.Concept;
@@ -767,11 +768,12 @@ public class TerminologyServiceRestImpl extends RootServiceRestImpl
             "Too many matching concepts for id = " + conceptId);
       }
 
-      final Concept concept = results.getItems().get(0);
-      concept.cleanForApi();
-
       // Get requested addendums to the concept
-      final Terminology terminology = getTerminology(map, concept);
+      final Terminology terminology = getTerminology(map, results.getItems().get(0));
+
+      final Concept concept = CodeSystemSupplementSupport.applyLoadedSupplements(searchService,
+          terminology, results.getItems().get(0));
+      concept.cleanForApi();
 
       // Handle include parameter
       IncludeParam.applyInclude(concept, ip);
@@ -847,7 +849,8 @@ public class TerminologyServiceRestImpl extends RootServiceRestImpl
             "Too many matching concepts for terminology/code = " + terminology + ", " + code);
       }
 
-      final Concept concept = results.getItems().get(0);
+      final Concept concept = CodeSystemSupplementSupport.applyLoadedSupplements(searchService,
+          term, results.getItems().get(0));
       concept.cleanForApi();
 
       // Handle include parameter
@@ -929,17 +932,20 @@ public class TerminologyServiceRestImpl extends RootServiceRestImpl
       final ResultList<Concept> results = searchService.findFields(searchParams,
           new ArrayList<String>(Arrays.asList(ip.getIncludedFields())), Concept.class);
 
-      results.getItems().forEach(c -> {
+      final List<Concept> concepts = new ArrayList<>(results.getItems().size());
+      for (final Concept item : results.getItems()) {
+        final Concept c =
+            CodeSystemSupplementSupport.applyLoadedSupplements(searchService, term, item);
         c.cleanForApi();
-        try {
-          TerminologyUtility.populateConcept(c, ip, term, searchService);
-        } catch (final Exception e) {
-          throw new RuntimeException(e);
+        if (c != item) {
+          IncludeParam.applyInclude(c, ip);
         }
-      });
+        TerminologyUtility.populateConcept(c, ip, term, searchService);
+        concepts.add(c);
+      }
 
       // Return the object
-      return new ResponseEntity<>(results.getItems(), new HttpHeaders(), HttpStatus.OK);
+      return new ResponseEntity<>(concepts, new HttpHeaders(), HttpStatus.OK);
 
     } catch (final Exception e) {
       handleException(e, "trying to get concepts for codes = " + codes);

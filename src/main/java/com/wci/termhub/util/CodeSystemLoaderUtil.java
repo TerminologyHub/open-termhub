@@ -39,6 +39,7 @@ import com.wci.termhub.app.ServerModeUtility;
 import com.wci.termhub.fhir.rest.r4.FhirUtilityR4;
 import com.wci.termhub.fhir.rest.r5.FhirUtilityR5;
 import com.wci.termhub.fhir.util.CodeSystemMetadataProperty;
+import com.wci.termhub.fhir.util.CodeSystemSupplementSupport;
 import com.wci.termhub.fhir.util.FhirUtility;
 import com.wci.termhub.fhir.util.LoincConceptPropertyHelper;
 import com.wci.termhub.fhir.util.LoincConstants;
@@ -195,6 +196,9 @@ public final class CodeSystemLoaderUtil {
       }
       final String publisher = jsonContent.path("publisher").asString();
       final String version = jsonContent.path("version").asString();
+      if ("supplement".equals(jsonContent.path("content").asString(null))) {
+        validateSupplementBase(service, jsonContent.path("supplements").asString(null));
+      }
       Terminology terminology = findTerminologyByUri(service, url, version);
       // Same url+version with a different abbreviation is allowed (SNOMED CT vs
       // SNOMEDCT_US share http://snomed.info/sct; syndication may rewrite version to the date).
@@ -430,6 +434,33 @@ public final class CodeSystemLoaderUtil {
     } catch (final Exception e) {
       LOGGER.error("Error indexing code system.", e);
       throw e;
+    }
+  }
+
+  /**
+   * Validates that a supplement's target code system is loaded exactly once.
+   *
+   * @param service the service
+   * @param supplements the CodeSystem.supplements canonical
+   * @throws Exception if the target is missing, not loaded, or ambiguous
+   */
+  private static void validateSupplementBase(final EntityRepositoryService service,
+    final String supplements) throws Exception {
+    if (StringUtility.isEmpty(supplements)) {
+      throw FhirUtilityR4.exception(
+          "CodeSystem.supplements is required when CodeSystem.content is supplement",
+          IssueType.INVALID, HttpServletResponse.SC_BAD_REQUEST);
+    }
+    final List<Terminology> bases =
+        CodeSystemSupplementSupport.findBaseTerminologies(service, supplements);
+    if (bases.isEmpty()) {
+      throw FhirUtilityR4.exception("Supplemented code system not loaded: " + supplements,
+          IssueType.NOTFOUND, HttpServletResponse.SC_EXPECTATION_FAILED);
+    }
+    if (bases.size() > 1) {
+      throw FhirUtilityR4.exception("Ambiguous supplemented code system: " + bases.size()
+          + " versions loaded for " + supplements, IssueType.INVALID,
+          HttpServletResponse.SC_EXPECTATION_FAILED);
     }
   }
 
