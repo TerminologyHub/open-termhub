@@ -48,6 +48,7 @@ For on-demand syndication, set both `PROJECT_API_KEY` and `ADMIN_KEY`, start the
 * To test use `make test`
 * To run use `make run`
 * To run with debug `make debugrun`
+* To run the HL7 terminology ecosystem tests use `make build` then `make tx-test` (see [TX-ECOSYSTEM.md](TX-ECOSYSTEM.md))
 
 To run individual tests, specify the tests, e.g.
 

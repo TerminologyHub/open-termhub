@@ -21,8 +21,11 @@ import java.util.stream.Collectors;
 
 import org.hl7.fhir.r4.model.Bundle;
 import org.hl7.fhir.r4.model.Bundle.BundleEntryComponent;
+import org.hl7.fhir.r4.model.CapabilityStatement;
+import org.hl7.fhir.r4.model.CodeType;
 import org.hl7.fhir.r4.model.Enumerations.PublicationStatus;
 import org.hl7.fhir.r4.model.Parameters;
+import org.hl7.fhir.r4.model.UriType;
 import org.hl7.fhir.r4.model.ValueSet;
 import org.hl7.fhir.r4.model.ValueSet.ConceptSetComponent;
 import org.hl7.fhir.r4.model.ValueSet.ConceptSetFilterComponent;
@@ -40,6 +43,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.TestPropertySource;
@@ -238,6 +242,156 @@ public class AdHocValueSetR4UnitTest extends AbstractFhirR4ServerTest {
     assertNotNull(unknown.getBody());
     assertTrue(unknown.getBody().contains("OperationOutcome"), unknown.getBody());
     assertFalse(unknown.getBody().contains("HAPI-0436"), unknown.getBody());
+  }
+
+  /**
+   * POST $expand and $validate-code with an anonymous (inline) ValueSet; nothing is persisted.
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  @Order(6)
+  public void testInlineExpandAndValidateCode() throws Exception {
+    postCodeSystem("data/CodeSystem-adhoc-filter-props.json");
+    final String vsUrl = "http://example.org/vs/inline-anonymous";
+    final ValueSet inline = adhocValueSet(null, vsUrl, "1", "Inline anonymous", "A-YES", "A-RANK");
+
+    final Parameters expandParams = new Parameters();
+    expandParams.addParameter().setName("valueSet").setResource(inline);
+    final ResponseEntity<String> expandResponse =
+        postFhir(FHIR_VALUESET + "/$expand", parser.encodeResourceToString(expandParams));
+    assertEquals(HttpStatus.OK, expandResponse.getStatusCode(), expandResponse.getBody());
+    final ValueSet expanded = parser.parseResource(ValueSet.class, expandResponse.getBody());
+    final Set<String> codes = expanded.getExpansion().getContains().stream()
+        .map(ValueSetExpansionContainsComponent::getCode).collect(Collectors.toSet());
+    assertEquals(Set.of("A-YES", "A-RANK"), codes);
+
+    final Parameters hit = validateCodeInline(inline, "A-YES");
+    assertTrue(hit.getParameterBool("result"), parser.encodeResourceToString(hit));
+    final Parameters miss = validateCodeInline(inline, "A-NO");
+    assertFalse(miss.getParameterBool("result"), parser.encodeResourceToString(miss));
+
+    final ResponseEntity<String> search = restTemplate.getForEntity(
+        "http://localhost:" + port + FHIR_VALUESET + "?url={url}", String.class, vsUrl);
+    assertEquals(HttpStatus.OK, search.getStatusCode(), search.getBody());
+    assertTrue(parser.parseResource(Bundle.class, search.getBody()).getEntry().isEmpty(),
+        search.getBody());
+  }
+
+  /**
+   * PUT replaces a loaded ValueSet under the same id; rejects unknown ids, id mismatch, and
+   * url/version conflicts; and the CapabilityStatement advertises update.
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  @Order(7)
+  public void testUpdateValueSet() throws Exception {
+    postCodeSystem("data/CodeSystem-adhoc-filter-props.json");
+    final String vsUrl = "http://example.org/vs/update-target";
+    final ResponseEntity<String> createResponse = postFhir(FHIR_VALUESET, parser
+        .encodeResourceToString(adhocValueSet(null, vsUrl, "1", "Update target", "A-YES")));
+    assertEquals(HttpStatus.CREATED, createResponse.getStatusCode(), createResponse.getBody());
+    final String id =
+        parser.parseResource(ValueSet.class, createResponse.getBody()).getIdElement().getIdPart();
+
+    final ResponseEntity<String> updateResponse = putValueSet(id,
+        adhocValueSet(id, vsUrl, "1", "Update target v2", "A-NO", "A-RANK"));
+    assertEquals(HttpStatus.OK, updateResponse.getStatusCode(), updateResponse.getBody());
+
+    final ValueSet read = getValueSet(id);
+    assertEquals("Update target v2", read.getTitle());
+    final Set<String> codes = expandByUrl(vsUrl).getExpansion().getContains().stream()
+        .map(ValueSetExpansionContainsComponent::getCode).collect(Collectors.toSet());
+    assertEquals(Set.of("A-NO", "A-RANK"), codes);
+    final ResponseEntity<String> search = restTemplate.getForEntity(
+        "http://localhost:" + port + FHIR_VALUESET + "?url={url}", String.class, vsUrl);
+    assertEquals(1, parser.parseResource(Bundle.class, search.getBody()).getEntry().size(),
+        search.getBody());
+
+    final ResponseEntity<String> unknown = putValueSet("does-not-exist",
+        adhocValueSet("does-not-exist", vsUrl, "1", "Unknown", "A-YES"));
+    assertEquals(HttpStatus.METHOD_NOT_ALLOWED, unknown.getStatusCode(), unknown.getBody());
+
+    final ResponseEntity<String> mismatch =
+        putValueSet(id, adhocValueSet("other-id", vsUrl, "1", "Mismatch", "A-YES"));
+    assertEquals(HttpStatus.BAD_REQUEST, mismatch.getStatusCode(), mismatch.getBody());
+
+    final ValueSet other = ensureValueSet("data/ValueSet-adhoc-deprecated-loinc.json",
+        "http://loinc.org/vs/deprecated-loinc-terms");
+    final ResponseEntity<String> conflict = putValueSet(id,
+        adhocValueSet(id, other.getUrl(), other.getVersion(), "Conflict", "A-YES"));
+    assertEquals(HttpStatus.CONFLICT, conflict.getStatusCode(), conflict.getBody());
+    assertEquals("Update target v2", getValueSet(id).getTitle());
+
+    final ResponseEntity<String> metadata = restTemplate
+        .getForEntity("http://localhost:" + port + FHIR_TRANSACTION + "/metadata", String.class);
+    final CapabilityStatement cs = parser.parseResource(CapabilityStatement.class, metadata.getBody());
+    assertTrue(cs.getRestFirstRep().getResource().stream()
+        .filter(r -> "ValueSet".equals(r.getType())).flatMap(r -> r.getInteraction().stream())
+        .anyMatch(i -> i.getCode() == CapabilityStatement.TypeRestfulInteraction.UPDATE),
+        metadata.getBody());
+  }
+
+  /**
+   * Builds an extensional ValueSet over the ad hoc filter-props code system.
+   *
+   * @param id the id (may be null)
+   * @param url the url
+   * @param version the version
+   * @param title the title
+   * @param codes the member codes
+   * @return the value set
+   */
+  private static ValueSet adhocValueSet(final String id, final String url, final String version,
+    final String title, final String... codes) {
+    final ValueSet vs = new ValueSet();
+    vs.setId(id);
+    vs.setUrl(url);
+    vs.setVersion(version);
+    vs.setTitle(title);
+    vs.setName(title.replace(" ", ""));
+    vs.setPublisher("AdHoc Filter Test");
+    vs.setStatus(PublicationStatus.ACTIVE);
+    final ConceptSetComponent include = vs.getCompose().addInclude();
+    include.setSystem("http://example.org/adhoc-loinc-props");
+    for (final String code : codes) {
+      include.addConcept().setCode(code);
+    }
+    return vs;
+  }
+
+  /**
+   * Validate code against an inline ValueSet via POST.
+   *
+   * @param inline the inline value set
+   * @param code the code
+   * @return the parameters
+   */
+  private Parameters validateCodeInline(final ValueSet inline, final String code) {
+    final Parameters params = new Parameters();
+    params.addParameter().setName("valueSet").setResource(inline);
+    params.addParameter().setName("code").setValue(new CodeType(code));
+    params.addParameter().setName("system")
+        .setValue(new UriType("http://example.org/adhoc-loinc-props"));
+    final ResponseEntity<String> response =
+        postFhir(FHIR_VALUESET + "/$validate-code", parser.encodeResourceToString(params));
+    assertEquals(HttpStatus.OK, response.getStatusCode(), response.getBody());
+    return parser.parseResource(Parameters.class, response.getBody());
+  }
+
+  /**
+   * Put value set.
+   *
+   * @param id the id
+   * @param vs the value set
+   * @return the response entity
+   */
+  private ResponseEntity<String> putValueSet(final String id, final ValueSet vs) {
+    final HttpHeaders headers = new HttpHeaders();
+    headers.set("Content-Type", "application/fhir+json");
+    return restTemplate.exchange("http://localhost:" + port + FHIR_VALUESET + "/" + id,
+        HttpMethod.PUT, new HttpEntity<>(parser.encodeResourceToString(vs), headers), String.class);
   }
 
   /**
