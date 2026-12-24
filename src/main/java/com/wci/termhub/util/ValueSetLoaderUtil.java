@@ -10,6 +10,7 @@
 package com.wci.termhub.util;
 
 import java.io.File;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -18,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
@@ -66,6 +68,9 @@ public final class ValueSetLoaderUtil {
           return size() > 100;
         }
       };
+
+  /** The value set write lock. */
+  public static final ReentrantLock WRITE_LOCK = new ReentrantLock();
 
   /** The Constant contextR4. */
   private static final FhirContext FHIR_CONTEXT_R4 = FhirContext.forR4();
@@ -1243,17 +1248,21 @@ private static void applyComposeExcludesR4(final EntityRepositoryService service
   /**
    * Validates a ValueSet update body before the existing value set is removed.
    *
+   * @param <T> the generic type
    * @param service the service
    * @param bytes the ValueSet JSON
    * @param id the id of the value set being updated
-   * @throws Exception if the body cannot be parsed, its id does not match, its url is missing, or
-   *           its url and version belong to another value set
+   * @param type the ValueSet type (R4 or R5)
+   * @throws Exception if the body cannot be parsed, its id does not match, its url is missing, its
+   *           version cannot be determined, an include has no system, or its url and version
+   *           belong to another value set
    */
-  public static void validateUpdate(final EntityRepositoryService service, final byte[] bytes,
-    final String id) throws Exception {
+  public static <T> void validateUpdate(final EntityRepositoryService service, final byte[] bytes,
+    final String id, final Class<T> type) throws Exception {
+    final String json = new String(bytes, StandardCharsets.UTF_8);
     final JsonNode root;
     try {
-      root = ThreadLocalMapper.get().readTree(bytes);
+      root = ThreadLocalMapper.get().readTree(json);
     } catch (final Exception e) {
       throw FhirUtilityR4.exception("Unable to parse ValueSet JSON: " + e.getMessage(),
           IssueType.INVALID, HttpServletResponse.SC_BAD_REQUEST);
@@ -1268,8 +1277,69 @@ private static void applyComposeExcludesR4(final EntityRepositoryService service
       throw FhirUtilityR4.exception("ValueSet.url is required", IssueType.INVALID,
           HttpServletResponse.SC_BAD_REQUEST);
     }
-    final String version = getText(root, "version");
+    final String version = type == org.hl7.fhir.r4.model.ValueSet.class
+        ? validateUpdateR4(service, json) : validateUpdateR5(service, json);
     checkUrlVersionAvailable(service, url, StringUtility.isEmpty(version) ? "0" : version, id);
+  }
+
+  /**
+   * Parses an R4 ValueSet update body and applies the loader's pre-load checks.
+   *
+   * @param service the service
+   * @param json the ValueSet JSON
+   * @return the version the loader would store (possibly injected), or null
+   * @throws Exception if the body cannot be parsed, its version cannot be determined, or an
+   *           include has no system
+   */
+  private static String validateUpdateR4(final EntityRepositoryService service, final String json)
+    throws Exception {
+    final org.hl7.fhir.r4.model.ValueSet valueSet;
+    try {
+      valueSet = FHIR_CONTEXT_R4.newJsonParser().parseResource(
+          org.hl7.fhir.r4.model.ValueSet.class, sanitizeUnknownR4FilterOps(json));
+    } catch (final Exception e) {
+      throw FhirUtilityR4.exception("Unable to parse ValueSet: " + e.getMessage(),
+          IssueType.INVALID, HttpServletResponse.SC_BAD_REQUEST);
+    }
+    injectVersionFromCodeSystemR4(service, valueSet, valueSet.getPublisher());
+    for (final org.hl7.fhir.r4.model.ValueSet.ConceptSetComponent include : valueSet.getCompose()
+        .getInclude()) {
+      if (include.getSystem() == null && include.getValueSet().isEmpty()) {
+        throw FhirUtilityR4.exception("Unable to determine system of value set",
+            IssueType.INVALID, HttpServletResponse.SC_EXPECTATION_FAILED);
+      }
+    }
+    return valueSet.getVersion();
+  }
+
+  /**
+   * Parses an R5 ValueSet update body and applies the loader's pre-load checks.
+   *
+   * @param service the service
+   * @param json the ValueSet JSON
+   * @return the version the loader would store (possibly injected), or null
+   * @throws Exception if the body cannot be parsed, its version cannot be determined, or an
+   *           include has no system
+   */
+  private static String validateUpdateR5(final EntityRepositoryService service, final String json)
+    throws Exception {
+    final org.hl7.fhir.r5.model.ValueSet valueSet;
+    try {
+      valueSet =
+          FHIR_CONTEXT_R5.newJsonParser().parseResource(org.hl7.fhir.r5.model.ValueSet.class, json);
+    } catch (final Exception e) {
+      throw FhirUtilityR4.exception("Unable to parse ValueSet: " + e.getMessage(),
+          IssueType.INVALID, HttpServletResponse.SC_BAD_REQUEST);
+    }
+    injectVersionFromCodeSystemR5(service, valueSet, valueSet.getPublisher());
+    for (final org.hl7.fhir.r5.model.ValueSet.ConceptSetComponent include : valueSet.getCompose()
+        .getInclude()) {
+      if (include.getSystem() == null && include.getValueSet().isEmpty()) {
+        throw FhirUtilityR4.exception("Unable to determine system of value set",
+            IssueType.INVALID, HttpServletResponse.SC_EXPECTATION_FAILED);
+      }
+    }
+    return valueSet.getVersion();
   }
 
   /**

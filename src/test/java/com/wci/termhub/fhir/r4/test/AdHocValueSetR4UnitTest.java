@@ -334,6 +334,43 @@ public class AdHocValueSetR4UnitTest extends AbstractFhirR4ServerTest {
   }
 
   /**
+   * PUT bodies that the loader would reject are refused before the stored ValueSet is removed.
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  @Order(8)
+  public void testFailedUpdateKeepsValueSet() throws Exception {
+    postCodeSystem("data/CodeSystem-adhoc-filter-props.json");
+    final String vsUrl = "http://example.org/vs/update-safety";
+    final ResponseEntity<String> createResponse = postFhir(FHIR_VALUESET, parser
+        .encodeResourceToString(adhocValueSet(null, vsUrl, "1", "Update safety", "A-YES")));
+    assertEquals(HttpStatus.CREATED, createResponse.getStatusCode(), createResponse.getBody());
+    final String id =
+        parser.parseResource(ValueSet.class, createResponse.getBody()).getIdElement().getIdPart();
+
+    final ResponseEntity<String> notValueSet = putJson(id,
+        "{\"resourceType\":\"Patient\",\"id\":\"" + id + "\",\"url\":\"" + vsUrl + "\"}");
+    assertEquals(HttpStatus.BAD_REQUEST, notValueSet.getStatusCode(), notValueSet.getBody());
+    assertEquals("Update safety", getValueSet(id).getTitle());
+
+    final ValueSet noCodeSystem = adhocValueSet(id, vsUrl, null, "No code system", "A-YES");
+    noCodeSystem.getCompose().getIncludeFirstRep().setSystem("http://example.org/not-loaded");
+    final ResponseEntity<String> versionMissing = putValueSet(id, noCodeSystem);
+    assertEquals(HttpStatus.BAD_REQUEST, versionMissing.getStatusCode(), versionMissing.getBody());
+    assertEquals("Update safety", getValueSet(id).getTitle());
+
+    final String otherUrl = "http://example.org/vs/update-safety-other";
+    final ResponseEntity<String> otherResponse = postFhir(FHIR_VALUESET, parser.encodeResourceToString(
+        adhocValueSet(null, otherUrl, LOINC_SANDBOX_VERSION, "Update safety other", "A-NO")));
+    assertEquals(HttpStatus.CREATED, otherResponse.getStatusCode(), otherResponse.getBody());
+    final ResponseEntity<String> injectedConflict =
+        putValueSet(id, adhocValueSet(id, otherUrl, null, "Injected conflict", "A-YES"));
+    assertEquals(HttpStatus.CONFLICT, injectedConflict.getStatusCode(), injectedConflict.getBody());
+    assertEquals("Update safety", getValueSet(id).getTitle());
+  }
+
+  /**
    * Builds an extensional ValueSet over the ad hoc filter-props code system.
    *
    * @param id the id (may be null)
@@ -388,10 +425,21 @@ public class AdHocValueSetR4UnitTest extends AbstractFhirR4ServerTest {
    * @return the response entity
    */
   private ResponseEntity<String> putValueSet(final String id, final ValueSet vs) {
+    return putJson(id, parser.encodeResourceToString(vs));
+  }
+
+  /**
+   * Put raw JSON to a ValueSet id.
+   *
+   * @param id the id
+   * @param json the json
+   * @return the response entity
+   */
+  private ResponseEntity<String> putJson(final String id, final String json) {
     final HttpHeaders headers = new HttpHeaders();
     headers.set("Content-Type", "application/fhir+json");
     return restTemplate.exchange("http://localhost:" + port + FHIR_VALUESET + "/" + id,
-        HttpMethod.PUT, new HttpEntity<>(parser.encodeResourceToString(vs), headers), String.class);
+        HttpMethod.PUT, new HttpEntity<>(json, headers), String.class);
   }
 
   /**

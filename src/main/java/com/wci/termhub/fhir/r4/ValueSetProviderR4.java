@@ -947,6 +947,7 @@ public class ValueSetProviderR4 implements IResourceProvider {
   @Write
   public MethodOutcome createValueSet(@ResourceParam final byte[] bytes) throws Exception {
 
+    ValueSetLoaderUtil.WRITE_LOCK.lock();
     try {
       logger.info("Create value set R4");
 
@@ -981,6 +982,8 @@ public class ValueSetProviderR4 implements IResourceProvider {
       logger.error("Unexpected error creating value set", e);
       throw FhirUtilityR4.exception(e.getMessage(), OperationOutcome.IssueType.EXCEPTION,
           HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+    } finally {
+      ValueSetLoaderUtil.WRITE_LOCK.unlock();
     }
   }
 
@@ -997,6 +1000,7 @@ public class ValueSetProviderR4 implements IResourceProvider {
   public MethodOutcome updateValueSet(@IdParam final IdType id,
     @ResourceParam final byte[] bytes) throws Exception {
 
+    ValueSetLoaderUtil.WRITE_LOCK.lock();
     try {
       if (id == null || id.getIdPart() == null) {
         throw FhirUtilityR4.exception("Value Set ID required for update", IssueType.INVALID,
@@ -1011,7 +1015,7 @@ public class ValueSetProviderR4 implements IResourceProvider {
             HttpServletResponse.SC_METHOD_NOT_ALLOWED);
       }
       // Reject before removing the existing value set
-      ValueSetLoaderUtil.validateUpdate(searchService, bytes, subset.getId());
+      ValueSetLoaderUtil.validateUpdate(searchService, bytes, subset.getId(), ValueSet.class);
 
       final File file = File.createTempFile("tmp", ".json");
       final ValueSet valueSet;
@@ -1045,6 +1049,8 @@ public class ValueSetProviderR4 implements IResourceProvider {
       logger.error("Unexpected error updating value set", e);
       throw FhirUtilityR4.exception(e.getMessage(), OperationOutcome.IssueType.EXCEPTION,
           HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+    } finally {
+      ValueSetLoaderUtil.WRITE_LOCK.unlock();
     }
   }
 
@@ -1061,6 +1067,7 @@ public class ValueSetProviderR4 implements IResourceProvider {
   public void deleteValueSet(final HttpServletRequest request, final ServletRequestDetails details,
     @IdParam final IdType id) throws Exception {
 
+    ValueSetLoaderUtil.WRITE_LOCK.lock();
     try {
       if (id == null || id.getIdPart() == null) {
         throw FhirUtilityR4.exception("Value Set ID required for delete", IssueType.INVALID,
@@ -1085,6 +1092,8 @@ public class ValueSetProviderR4 implements IResourceProvider {
       logger.error("Unexpected error deleting value set", e);
       throw FhirUtilityR4.exception("Failed to delete value set: " + e.getMessage(),
           OperationOutcome.IssueType.EXCEPTION, HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+    } finally {
+      ValueSetLoaderUtil.WRITE_LOCK.unlock();
     }
   }
 
