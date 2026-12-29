@@ -2160,7 +2160,8 @@ public final class FhirUtilityR4 {
         ? mapset.getAttributes().get("fhirVersion") : mapset.getVersion());
     cm.setId(mapset.getId());
     cm.setName(mapset.getName());
-    cm.setTitle(mapset.getAbbreviation());
+    final String fhirTitle = mapset.getAttributes().get("fhirTitle");
+    cm.setTitle(!StringUtility.isEmpty(fhirTitle) ? fhirTitle : mapset.getAbbreviation());
     cm.setPublisher(mapset.getPublisher());
     cm.setStatus(Enumerations.PublicationStatus.ACTIVE);
     cm.setCopyright(mapset.getAttributes().get("copyright"));

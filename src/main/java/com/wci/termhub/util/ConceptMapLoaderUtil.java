@@ -162,10 +162,8 @@ public final class ConceptMapLoaderUtil {
 
       // check for existing (require key fields)
       final String resourceUrl = conceptMap.path("url").asString();
-      String abbreviation = conceptMap.path("title").asString();
-      if (StringUtility.isEmpty(abbreviation)) {
-        abbreviation = StringUtility.deriveTitleFromUrl(resourceUrl);
-      }
+      String abbreviation =
+          StringUtility.computeAbbreviation(conceptMap.path("title").asString(), resourceUrl);
 
       final String publisher = conceptMap.path("publisher").asString();
       final String version = conceptMap.path("version").asString();
@@ -186,7 +184,19 @@ public final class ConceptMapLoaderUtil {
                 + String.join(", ", missing) + ". url: " + resourceUrl,
             IssueType.INVALID, HttpServletResponse.SC_BAD_REQUEST);
       }
+      // Same url+version is a duplicate regardless of how the abbreviation resolves
+      if (findMapsetByUri(service, resourceUrl, version) != null) {
+        throw FhirUtilityR4.exception(
+            "Can not create multiple ConceptMap resources with the same url and version. url: "
+                + resourceUrl + ", version: " + version,
+            IssueType.INVALID, HttpServletResponse.SC_CONFLICT);
+      }
       Mapset mapset = findMapset(service, abbreviation, publisher, version);
+      if (mapset != null) {
+        abbreviation = StringUtility.resolveAbbreviationClash(abbreviation,
+            a -> findMapset(service, a, publisher, version) != null);
+        mapset = null;
+      }
       if (mapset != null) {
         throw FhirUtilityR4.exception(
             "Can not create multiple ConceptMap resources the same title, publisher,"
@@ -194,7 +204,7 @@ public final class ConceptMapLoaderUtil {
                 + ", version: " + version + ", duplicate = " + mapset.getId(),
             IssueType.INVALID, HttpServletResponse.SC_CONFLICT);
       }
-      mapset = createMapset(service, conceptMap);
+      mapset = createMapset(service, conceptMap, abbreviation);
 
       // Get "source" - either "sourceUri", or "sourceScopeUri", or group.source
       final String sourceRaw;
@@ -523,15 +533,34 @@ public final class ConceptMapLoaderUtil {
   }
 
   /**
+   * Find mapset by canonical ConceptMap URL and version.
+   *
+   * @param service the service
+   * @param uri the ConceptMap.url
+   * @param version the version
+   * @return matching mapset or null
+   * @throws Exception the exception
+   */
+  private static Mapset findMapsetByUri(final EntityRepositoryService service, final String uri,
+    final String version) throws Exception {
+    final SearchParameters searchParams = new SearchParameters();
+    searchParams.setQuery(StringUtility.composeQuery("AND", "uri:" + StringUtility.escapeQuery(uri),
+        "version:" + StringUtility.escapeQuery(version)));
+    final ResultList<Mapset> mapset = service.find(searchParams, Mapset.class);
+    return (mapset.getItems().isEmpty()) ? null : mapset.getItems().get(0);
+  }
+
+  /**
    * Creates the mapset.
    *
    * @param service the service
    * @param root the root
+   * @param abbreviation the abbreviation
    * @return the mapset
    * @throws Exception the exception
    */
-  private static Mapset createMapset(final EntityRepositoryService service, final JsonNode root)
-    throws Exception {
+  private static Mapset createMapset(final EntityRepositoryService service, final JsonNode root,
+    final String abbreviation) throws Exception {
 
     // Validate that this is a CodeSystem resource
     if (!root.has("resourceType") || !"ConceptMap".equals(root.get("resourceType").asString())) {
@@ -553,11 +582,11 @@ public final class ConceptMapLoaderUtil {
     mapset.setActive(true);
     mapset.setName(root.path("name").asString());
     mapset.setActive(root.path("active").asBoolean(true));
-    String abbreviation = root.path("title").asString();
-    if (StringUtility.isEmpty(abbreviation)) {
-      abbreviation = StringUtility.deriveTitleFromUrl(root.path("url").asString());
-    }
     mapset.setAbbreviation(abbreviation);
+    final String originalTitle = root.path("title").asString(null);
+    if (!StringUtility.isEmpty(originalTitle)) {
+      mapset.getAttributes().put("fhirTitle", originalTitle);
+    }
     mapset.setDescription(root.path("description").asString());
     mapset.setPublisher(root.path("publisher").asString());
     final String version = root.path("version").asString();

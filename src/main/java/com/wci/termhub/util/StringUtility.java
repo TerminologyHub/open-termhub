@@ -14,6 +14,7 @@ import java.io.StringReader;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -540,6 +541,67 @@ public final class StringUtility {
       return segment;
     }
     return segment.toUpperCase().replace(' ', '-');
+  }
+
+  /**
+   * Computes an abbreviation from a FHIR title. Titles already made of upper-case letters, digits,
+   * underscores, and hyphens are used as is. Otherwise accents are stripped, camelCase words are
+   * split, other characters become underscores, and the result is upper-cased. Falls back to
+   * {@link #deriveTitleFromUrl(String)} when the title is empty or nothing usable remains.
+   *
+   * @param title the FHIR title
+   * @param url the resource url
+   * @return the abbreviation
+   */
+  public static String computeAbbreviation(final String title, final String url) {
+    final String trimmed = title == null ? "" : title.trim();
+    if (trimmed.isEmpty()) {
+      return deriveTitleFromUrl(url);
+    }
+    if (trimmed.matches("[A-Z0-9_-]+")) {
+      return trimmed;
+    }
+    final String abbreviation = Normalizer.normalize(trimmed, Normalizer.Form.NFD)
+        .replaceAll("\\p{M}", "").replaceAll("(?<=[a-z0-9])(?=[A-Z])", "_")
+        .replaceAll("(?<=[A-Z])(?=[A-Z][a-z])", "_").replaceAll("[^A-Za-z0-9_-]+", "_")
+        .replaceAll("_+", "_").replaceAll("_*-_*", "-").replaceAll("^[_-]+|[_-]+$", "")
+        .toUpperCase();
+    return abbreviation.isEmpty() ? deriveTitleFromUrl(url) : abbreviation;
+  }
+
+  /** Checks whether an abbreviation is already used for the same publisher and version. */
+  public interface AbbreviationCheck {
+
+    /**
+     * Returns true if a resource with this abbreviation already exists.
+     *
+     * @param abbreviation the abbreviation
+     * @return true if in use
+     * @throws Exception the exception
+     */
+    boolean inUse(final String abbreviation) throws Exception;
+  }
+
+  /**
+   * Returns an unused abbreviation. The computed abbreviation is kept when free; otherwise _2, _3,
+   * ... is appended until one is free. Already loaded resources are never renamed. Each clash is
+   * logged.
+   *
+   * @param abbreviation the computed abbreviation
+   * @param check the check for abbreviations in use
+   * @return an abbreviation not in use
+   * @throws Exception the exception
+   */
+  public static String resolveAbbreviationClash(final String abbreviation,
+    final AbbreviationCheck check) throws Exception {
+    String candidate = abbreviation;
+    for (int i = 2; check.inUse(candidate); i++) {
+      candidate = abbreviation + "_" + i;
+    }
+    if (!candidate.equals(abbreviation)) {
+      logger.warn("Abbreviation {} already in use; using {} instead", abbreviation, candidate);
+    }
+    return candidate;
   }
 
   /**
