@@ -282,6 +282,42 @@ curl -s 'http://localhost:8080/fhir/r5/ValueSet/$expand?url=http://snomed.info/s
 
 **[Back to top](#step-by-step-instructions-with-sandbox-data)**
 
+### ValueSet create, update, delete, and anonymous operations
+
+The FHIR ValueSet endpoints (R4 shown; replace `r4` with `r5` for R5) support create (POST), read, search,
+update (PUT), and delete. Update replaces the value set under the same id; PUT to an unknown id returns 405
+(update-as-create is not supported). `$expand` and `$validate-code` also accept an anonymous value set in a
+POSTed `Parameters` body; it is evaluated but not stored. These calls are rejected with 403 in read-only mode.
+
+```
+# Create a value set (note the returned id)
+cat > vs.json <<'EOF'
+{ "resourceType": "ValueSet", "url": "http://example.org/vs/demo", "version": "1", "title": "Demo",
+  "name": "Demo", "publisher": "Demo", "status": "active",
+  "compose": { "include": [ { "system": "http://snomed.info/sct",
+    "concept": [ { "code": "73211009" }, { "code": "170742000" } ] } ] } }
+EOF
+id=`curl -s -X POST 'http://localhost:8080/fhir/r4/ValueSet' -H 'Content-Type: application/fhir+json' -d @vs.json | jq -r '.id'`
+
+# Update it (the body id must match the URL id)
+jq --arg id "$id" '.id = $id | .title = "Demo v2"' vs.json > vs2.json
+curl -s -X PUT "http://localhost:8080/fhir/r4/ValueSet/$id" -H 'Content-Type: application/fhir+json' -d @vs2.json | jq
+
+# Expand an anonymous value set
+jq '{resourceType: "Parameters", parameter: [{name: "valueSet", resource: .}]}' vs.json > expand.json
+curl -s -X POST 'http://localhost:8080/fhir/r4/ValueSet/$expand' -H 'Content-Type: application/fhir+json' -d @expand.json | jq
+
+# Validate a code against an anonymous value set
+jq '{resourceType: "Parameters", parameter: [{name: "valueSet", resource: .},
+  {name: "code", valueCode: "73211009"}, {name: "system", valueUri: "http://snomed.info/sct"}]}' vs.json > validate.json
+curl -s -X POST 'http://localhost:8080/fhir/r4/ValueSet/$validate-code' -H 'Content-Type: application/fhir+json' -d @validate.json | jq
+
+# Delete it
+curl -s -X DELETE "http://localhost:8080/fhir/r4/ValueSet/$id"
+```
+
+**[Back to top](#step-by-step-instructions-with-sandbox-data)**
+
 
 ### View in Browser
 

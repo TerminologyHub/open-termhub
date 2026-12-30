@@ -71,6 +71,7 @@ public class ReadOnlyFilterUnitTest {
     assertFalse(filter.isMutatingPost("/concept/bulk"));
     assertFalse(filter.isMutatingPost("/fhir/r4/CodeSystem/$lookup"));
     assertFalse(filter.isMutatingPost("/fhir/r4/ValueSet/$expand"));
+    assertFalse(filter.isMutatingPost("/fhir/r5/ValueSet/$validate-code"));
     assertFalse(filter.isMutatingPost("/terminology/health"));
   }
 
@@ -141,6 +142,23 @@ public class ReadOnlyFilterUnitTest {
     verify(chain, never()).doFilter(request, response);
     assertEquals(403, response.getStatus());
     assertEquals(ReadOnlyFilter.FORBIDDEN_MESSAGE, response.getContentAsString());
+  }
+
+  /**
+   * Rejects FHIR ValueSet update (PUT) when read-only is enabled.
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  public void testRejectsFhirPutWhenEnabled() throws Exception {
+    when(readOnlyMode.isEnabled()).thenReturn(true);
+    final MockHttpServletRequest request = new MockHttpServletRequest("PUT", "/fhir/r4/ValueSet/abc");
+    final MockHttpServletResponse response = new MockHttpServletResponse();
+
+    filter.doFilter(request, response, chain);
+
+    verify(chain, never()).doFilter(request, response);
+    assertEquals(403, response.getStatus());
   }
 
   /**

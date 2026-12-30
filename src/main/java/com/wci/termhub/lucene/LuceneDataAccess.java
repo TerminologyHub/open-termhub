@@ -11,6 +11,7 @@ package com.wci.termhub.lucene;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -18,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
 import org.apache.commons.io.FileUtils;
@@ -86,10 +88,10 @@ public class LuceneDataAccess {
   private ApplicationProperties applicationProperties;
 
   /** The Constant readerMap. */
-  private static final Map<String, IndexReader> READER_MAP = new HashMap<>();
+  private static final Map<String, IndexReader> READER_MAP = new ConcurrentHashMap<>();
 
   /** The Constant writerMap. */
-  private static final Map<String, IndexWriter> WRITER_MAP = new HashMap<>();
+  private static final Map<String, IndexWriter> WRITER_MAP = new ConcurrentHashMap<>();
 
   /**
    * Instantiates a new lucene data access.
@@ -634,9 +636,31 @@ public class LuceneDataAccess {
    * @return the list
    * @throws Exception the exception
    */
-  @SuppressWarnings("resource")
   public <T extends HasId> ResultList<T> find(final Class<T> clazz,
     final SearchParameters searchParameters, final Query phraseQuery) throws Exception {
+
+    final IndexReader reader = acquireIndexReader(clazz);
+    try {
+      return find(clazz, searchParameters, phraseQuery, reader);
+    } finally {
+      reader.decRef();
+    }
+  }
+
+  /**
+   * Find against the specified reader.
+   *
+   * @param <T> the generic type
+   * @param clazz the clazz
+   * @param searchParameters the search parameters
+   * @param phraseQuery the phrase query
+   * @param reader the reader (caller holds a reference)
+   * @return the list
+   * @throws Exception the exception
+   */
+  private <T extends HasId> ResultList<T> find(final Class<T> clazz,
+    final SearchParameters searchParameters, final Query phraseQuery, final IndexReader reader)
+    throws Exception {
 
     IndexSearcher searcher = null;
 
@@ -644,8 +668,6 @@ public class LuceneDataAccess {
       logger.trace("indexRootDirectory is {}; index is {}", getIndexRootDirectory(),
           clazz.getCanonicalName());
     }
-
-    final IndexReader reader = getIndexReader(clazz);
 
     final BooleanQuery queryBuilder =
         new BooleanQuery.Builder().add(phraseQuery, BooleanClause.Occur.SHOULD).build();
@@ -975,19 +997,23 @@ public class LuceneDataAccess {
    */
   @SuppressWarnings("resource")
   public IndexWriter getIndexWriter(final Class<? extends HasId> clazz) throws Exception {
-    String className = clazz.getCanonicalName();
-    if (WRITER_MAP.containsKey(className)) {
-      final IndexWriter writer = WRITER_MAP.get(className);
-      return writer;
-    } else {
-      final File indexDir = getIndexDirectory(clazz);
-      if (!indexDir.exists()) {
-        indexDir.mkdirs();
-      }
-      final FSDirectory directory = FSDirectory.open(indexDir.toPath());
-      final IndexWriter writer = createIndexWriter(clazz, directory);
-      WRITER_MAP.put(className, writer);
-      return writer;
+    try {
+      return WRITER_MAP.computeIfAbsent(clazz.getCanonicalName(), k -> {
+        try {
+          final File indexDir = getIndexDirectory(clazz);
+          if (!indexDir.exists()) {
+            indexDir.mkdirs();
+          }
+          final FSDirectory directory = FSDirectory.open(indexDir.toPath());
+          return createIndexWriter(clazz, directory);
+        } catch (final IOException e) {
+          throw new UncheckedIOException(e);
+        } catch (final Exception e) {
+          throw new IllegalStateException(e);
+        }
+      });
+    } catch (final UncheckedIOException e) {
+      throw e.getCause();
     }
   }
 
@@ -1000,34 +1026,48 @@ public class LuceneDataAccess {
    */
   @SuppressWarnings("resource")
   public IndexReader getIndexReader(final Class<? extends HasId> clazz) throws Exception {
-    String canonicalClassName = clazz.getCanonicalName();
-    IndexReader reader = READER_MAP.get(canonicalClassName);
-    if (reader == null) {
-      synchronized (READER_MAP) {
-        if (!READER_MAP.containsKey(canonicalClassName)) {
-          synchronized (READER_MAP) {
-            if (logger.isTraceEnabled()) {
-              logger.trace("Creating new IndexReader for class: {}", canonicalClassName);
-            }
-            final File indexDir = getIndexDirectory(clazz);
-            final FSDirectory fsDirectory = FSDirectory.open(indexDir.toPath());
-            reader = DirectoryReader.open(fsDirectory);
-            READER_MAP.put(canonicalClassName, reader);
-            return reader;
-          }
-        } else {
-          return READER_MAP.get(canonicalClassName);
+    try {
+      return READER_MAP.computeIfAbsent(clazz.getCanonicalName(), k -> {
+        if (logger.isTraceEnabled()) {
+          logger.trace("Creating new IndexReader for class: {}", k);
         }
+        try {
+          final FSDirectory fsDirectory = FSDirectory.open(getIndexDirectory(clazz).toPath());
+          return DirectoryReader.open(fsDirectory);
+        } catch (final IOException e) {
+          throw new UncheckedIOException(e);
+        }
+      });
+    } catch (final UncheckedIOException e) {
+      throw e.getCause();
+    }
+  }
+
+  /**
+   * Returns the cached index reader with a reference held for the caller, who must call
+   * {@link IndexReader#decRef()} when done.
+   *
+   * @param clazz the clazz
+   * @return the index reader
+   * @throws Exception the exception
+   */
+  private IndexReader acquireIndexReader(final Class<? extends HasId> clazz) throws Exception {
+    while (true) {
+      final IndexReader reader = getIndexReader(clazz);
+      // Fails only if the reader was cleared and closed since it was fetched
+      if (reader.tryIncRef()) {
+        return reader;
       }
     }
-    return reader;
   }
 
   /**
    * Clear readers.
    */
   public static final void clearReaders() {
-    READER_MAP.clear();
+    for (final String className : READER_MAP.keySet()) {
+      release(READER_MAP.remove(className));
+    }
   }
 
   /**
@@ -1035,9 +1075,24 @@ public class LuceneDataAccess {
    *
    * @param clazz the clazz
    */
-  @SuppressWarnings("resource")
   public static final void clearReaderForClass(final Class<? extends HasId> clazz) {
-    READER_MAP.remove(clazz.getCanonicalName());
+    release(READER_MAP.remove(clazz.getCanonicalName()));
+  }
+
+  /**
+   * Drops the cache's reference to a removed reader; it closes once no search holds it.
+   *
+   * @param reader the reader (may be null)
+   */
+  private static void release(final IndexReader reader) {
+    if (reader == null) {
+      return;
+    }
+    try {
+      reader.decRef();
+    } catch (final IOException e) {
+      logger.warn("Unable to close index reader", e);
+    }
   }
 
   /**
@@ -1047,7 +1102,7 @@ public class LuceneDataAccess {
    */
   @SuppressWarnings("resource")
   public static final void clearWriterForClass(final Class<? extends HasId> clazz) {
-    IndexWriter writer = WRITER_MAP.get(clazz.getCanonicalName());
+    final IndexWriter writer = WRITER_MAP.remove(clazz.getCanonicalName());
     if (writer == null) {
       return;
     }
@@ -1056,7 +1111,6 @@ public class LuceneDataAccess {
     } catch (IOException e) {
       throw new RuntimeException(e);
     }
-    WRITER_MAP.remove(clazz.getCanonicalName());
   }
 
   /**

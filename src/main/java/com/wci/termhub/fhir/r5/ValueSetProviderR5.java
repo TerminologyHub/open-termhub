@@ -64,6 +64,7 @@ import ca.uhn.fhir.rest.annotation.OptionalParam;
 import ca.uhn.fhir.rest.annotation.Read;
 import ca.uhn.fhir.rest.annotation.ResourceParam;
 import ca.uhn.fhir.rest.annotation.Search;
+import ca.uhn.fhir.rest.annotation.Update;
 import ca.uhn.fhir.rest.api.MethodOutcome;
 import ca.uhn.fhir.rest.param.DateRangeParam;
 import ca.uhn.fhir.rest.param.NumberParam;
@@ -365,7 +366,7 @@ public class ValueSetProviderR5 implements IResourceProvider {
 
     try {
       if ((url == null || url.isEmpty()) && valueSet == null) {
-        throw FhirUtilityR5.exception("Use the 'url' parameter.",
+        throw FhirUtilityR5.exception("Use the 'url' or 'valueSet' parameter.",
             OperationOutcome.IssueType.INVARIANT, HttpServletResponse.SC_BAD_REQUEST);
       }
       final String displayLanguageRaw =
@@ -958,6 +959,7 @@ public class ValueSetProviderR5 implements IResourceProvider {
   @Write
   public MethodOutcome createValueSet(@ResourceParam final byte[] bytes) throws Exception {
 
+    ValueSetLoaderUtil.WRITE_LOCK.lock();
     try {
       logger.info("Create value set R4");
 
@@ -992,6 +994,75 @@ public class ValueSetProviderR5 implements IResourceProvider {
       logger.error("Unexpected error creating value set", e);
       throw FhirUtilityR5.exception(e.getMessage(), OperationOutcome.IssueType.EXCEPTION,
           HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+    } finally {
+      ValueSetLoaderUtil.WRITE_LOCK.unlock();
+    }
+  }
+
+  /**
+   * Updates a ValueSet. Update-as-create is not supported.
+   *
+   * @param id the id
+   * @param bytes the bytes
+   * @return the method outcome (as required by HAPI)
+   * @throws Exception if updating fails
+   */
+  @Update
+  @Write
+  public MethodOutcome updateValueSet(@IdParam final IdType id,
+    @ResourceParam final byte[] bytes) throws Exception {
+
+    ValueSetLoaderUtil.WRITE_LOCK.lock();
+    try {
+      if (id == null || id.getIdPart() == null) {
+        throw FhirUtilityR5.exception("Value Set ID required for update", IssueType.INVALID,
+            HttpServletResponse.SC_BAD_REQUEST);
+      }
+      logger.info("Update value set R5 with ID: {}", id.getIdPart());
+
+      final Subset subset = getModifiableSubset(id, "update");
+      if (subset == null) {
+        throw FhirUtilityR5.exception("Value set not found for id = " + id.getIdPart()
+            + " (update-as-create is not supported)", IssueType.NOTSUPPORTED,
+            HttpServletResponse.SC_METHOD_NOT_ALLOWED);
+      }
+      // Reject before removing the existing value set
+      ValueSetLoaderUtil.validateUpdate(searchService, bytes, subset.getId(), ValueSet.class);
+
+      final File file = File.createTempFile("tmp", ".json");
+      final ValueSet valueSet;
+      try {
+        FileUtils.writeByteArrayToFile(file, bytes);
+        TerminologyUtility.removeSubset(searchService, subset.getId());
+        valueSet = ValueSetLoaderUtil.loadValueSet(searchService, file, ValueSet.class,
+            new DefaultProgressListener(), false, markLatestRunner, subset.getId());
+      } finally {
+        FileUtils.delete(file);
+        FhirUtility.clearCaches();
+        ValueSetExpandCache.clear();
+        ValueSetSearchCache.clear();
+      }
+
+      final MethodOutcome out = new MethodOutcome();
+      out.setId(new IdType("ValueSet", valueSet.getIdPart()));
+      out.setResource(valueSet);
+      out.setCreated(false);
+
+      final OperationOutcome outcome = new OperationOutcome();
+      outcome.addIssue().setSeverity(OperationOutcome.IssueSeverity.INFORMATION)
+          .setCode(OperationOutcome.IssueType.INFORMATIONAL)
+          .setDiagnostics("ValueSet updated = " + valueSet.getIdPart());
+      out.setOperationOutcome(outcome);
+      return out;
+
+    } catch (final FHIRServerResponseException fe) {
+      throw fe;
+    } catch (final Exception e) {
+      logger.error("Unexpected error updating value set", e);
+      throw FhirUtilityR5.exception(e.getMessage(), OperationOutcome.IssueType.EXCEPTION,
+          HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+    } finally {
+      ValueSetLoaderUtil.WRITE_LOCK.unlock();
     }
   }
 
@@ -1008,6 +1079,7 @@ public class ValueSetProviderR5 implements IResourceProvider {
   public void deleteValueSet(final HttpServletRequest request, final ServletRequestDetails details,
     @IdParam final IdType id) throws Exception {
 
+    ValueSetLoaderUtil.WRITE_LOCK.lock();
     try {
       if (id == null || id.getIdPart() == null) {
         throw FhirUtilityR5.exception("Value Set ID required for delete", IssueType.INVALID,
@@ -1015,35 +1087,10 @@ public class ValueSetProviderR5 implements IResourceProvider {
       }
       logger.info("Delete value set with ID: {}", id.getIdPart());
 
-      // Check if it's an implicit code system ValueSet (these cannot be
-      // deleted)
-      final ValueSet valueSet = lookupSupport.findPossibleValueSets(false, id, null, null).stream()
-          .findFirst().orElse(null);
-      if (valueSet != null && valueSet.getId().endsWith("_entire")) {
-        throw FhirUtilityR5.exception(
-            "Cannot delete implicit value set for code system = " + id.getIdPart(),
-            IssueType.NOTSUPPORTED, HttpServletResponse.SC_METHOD_NOT_ALLOWED);
-      }
-      if (valueSet != null && loincValueSetHelper.isEnabled()
-          && (loincValueSetHelper.isLllgValueSetUrl(valueSet.getUrl())
-              || loincValueSetHelper.isLllgId(valueSet.getId()))) {
-        throw FhirUtilityR5.exception("Cannot delete LOINC LL/LG value set = " + id.getIdPart(),
-            IssueType.NOTSUPPORTED, HttpServletResponse.SC_METHOD_NOT_ALLOWED);
-      }
-
-      // Check if it's a loaded ValueSet (Subset)
-      final Subset subset = searchService.get(id.getIdPart(), Subset.class);
+      final Subset subset = getModifiableSubset(id, "delete");
       if (subset == null) {
         throw FhirUtilityR5.exception("Value set not found for id = " + id.getIdPart(),
             IssueType.NOTFOUND, HttpServletResponse.SC_NOT_FOUND);
-      }
-
-      // Allow deletion of any subset that is not an implicit value set
-      // (implicit value sets end with "_entire")
-      if (subset.getId().endsWith("_entire")) {
-        throw FhirUtilityR5.exception(
-            "Cannot delete implicit value set for code system = " + id.getIdPart(),
-            IssueType.NOTSUPPORTED, HttpServletResponse.SC_METHOD_NOT_ALLOWED);
       }
 
       TerminologyUtility.removeSubset(searchService, subset.getId());
@@ -1057,7 +1104,44 @@ public class ValueSetProviderR5 implements IResourceProvider {
       logger.error("Unexpected error deleting value set", e);
       throw FhirUtilityR5.exception("Failed to delete value set: " + e.getMessage(),
           OperationOutcome.IssueType.EXCEPTION, HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+    } finally {
+      ValueSetLoaderUtil.WRITE_LOCK.unlock();
     }
+  }
+
+  /**
+   * Returns the loaded subset for the id, rejecting implicit and LOINC LL/LG value sets.
+   *
+   * @param id the id
+   * @param action the action name used in error messages (e.g. "delete")
+   * @return the subset, or null if not found
+   * @throws Exception the exception
+   */
+  private Subset getModifiableSubset(final IdType id, final String action) throws Exception {
+    // Check if it's an implicit code system ValueSet (these cannot be modified)
+    final ValueSet valueSet = lookupSupport.findPossibleValueSets(false, id, null, null).stream()
+        .findFirst().orElse(null);
+    if (valueSet != null && valueSet.getId().endsWith("_entire")) {
+      throw FhirUtilityR5.exception(
+          "Cannot " + action + " implicit value set for code system = " + id.getIdPart(),
+          IssueType.NOTSUPPORTED, HttpServletResponse.SC_METHOD_NOT_ALLOWED);
+    }
+    if (valueSet != null && loincValueSetHelper.isEnabled()
+        && (loincValueSetHelper.isLllgValueSetUrl(valueSet.getUrl())
+            || loincValueSetHelper.isLllgId(valueSet.getId()))) {
+      throw FhirUtilityR5.exception(
+          "Cannot " + action + " LOINC LL/LG value set = " + id.getIdPart(),
+          IssueType.NOTSUPPORTED, HttpServletResponse.SC_METHOD_NOT_ALLOWED);
+    }
+
+    // Check if it's a loaded ValueSet (Subset)
+    final Subset subset = searchService.get(id.getIdPart(), Subset.class);
+    if (subset != null && subset.getId().endsWith("_entire")) {
+      throw FhirUtilityR5.exception(
+          "Cannot " + action + " implicit value set for code system = " + id.getIdPart(),
+          IssueType.NOTSUPPORTED, HttpServletResponse.SC_METHOD_NOT_ALLOWED);
+    }
+    return subset;
   }
 
   /**

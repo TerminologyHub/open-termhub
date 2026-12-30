@@ -10,6 +10,7 @@
 package com.wci.termhub.util;
 
 import java.io.File;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -18,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
@@ -66,6 +68,9 @@ public final class ValueSetLoaderUtil {
           return size() > 100;
         }
       };
+
+  /** The value set write lock. */
+  public static final ReentrantLock WRITE_LOCK = new ReentrantLock();
 
   /** The Constant contextR4. */
   private static final FhirContext FHIR_CONTEXT_R4 = FhirContext.forR4();
@@ -130,10 +135,31 @@ public final class ValueSetLoaderUtil {
    * @return the Subset id
    * @throws Exception on error
    */
-  @SuppressWarnings("unchecked")
   public static <T> T loadValueSet(final EntityRepositoryService service, final File file,
     final Class<T> type, final ProgressListener listener, final Boolean isSyndicated,
     final MarkLatestRunner markLatestRunner) throws Exception {
+    return loadValueSet(service, file, type, listener, isSyndicated, markLatestRunner, null);
+  }
+
+  /**
+   * Loads a FHIR ValueSet (R4 or R5) from JSON, maps to Subset/SubsetMember,
+   * and persists under the specified id.
+   *
+   * @param <T> the generic type
+   * @param service the repository service
+   * @param file the file
+   * @param type the type
+   * @param listener the listener
+   * @param isSyndicated the is syndicated
+   * @param markLatestRunner optional runner for mark-latest (null to skip)
+   * @param forcedId the Subset id to use (null to generate one)
+   * @return the Subset id
+   * @throws Exception on error
+   */
+  @SuppressWarnings("unchecked")
+  public static <T> T loadValueSet(final EntityRepositoryService service, final File file,
+    final Class<T> type, final ProgressListener listener, final Boolean isSyndicated,
+    final MarkLatestRunner markLatestRunner, final String forcedId) throws Exception {
 
     LOGGER.info("Loading Subset from JSON, isR5={}", type == org.hl7.fhir.r5.model.ValueSet.class);
 
@@ -145,7 +171,7 @@ public final class ValueSetLoaderUtil {
       final org.hl7.fhir.r4.model.ValueSet vs = parser.parseResource(
           org.hl7.fhir.r4.model.ValueSet.class, sanitizeUnknownR4FilterOps(json));
       return (T) indexValueSetR4(service, vs, originalRoot, listener, isSyndicated,
-          markLatestRunner);
+          markLatestRunner, forcedId);
     }
     final String jsonR5 = FileUtils.readFileToString(file, "UTF-8");
     final JsonNode originalRootR5 = ThreadLocalMapper.get().readTree(jsonR5);
@@ -153,7 +179,7 @@ public final class ValueSetLoaderUtil {
     final org.hl7.fhir.r5.model.ValueSet vs =
         parser.parseResource(org.hl7.fhir.r5.model.ValueSet.class, jsonR5);
     return (T) indexValueSetR5(service, vs, originalRootR5, listener, isSyndicated,
-        markLatestRunner);
+        markLatestRunner, forcedId);
   }
 
   /**
@@ -165,13 +191,14 @@ public final class ValueSetLoaderUtil {
    * @param listener the listener
    * @param isSyndicated the is syndicated
    * @param markLatestRunner the mark latest runner
+   * @param forcedId the Subset id to use (null to generate one)
    * @return the value set
    * @throws Exception the exception
    */
   private static org.hl7.fhir.r4.model.ValueSet indexValueSetR4(
     final EntityRepositoryService service, final org.hl7.fhir.r4.model.ValueSet valueSet,
     final JsonNode originalRoot, final ProgressListener listener, final Boolean isSyndicated,
-    final MarkLatestRunner markLatestRunner) throws Exception {
+    final MarkLatestRunner markLatestRunner, final String forcedId) throws Exception {
 
     SystemReportUtility.logMemory();
 
@@ -206,24 +233,16 @@ public final class ValueSetLoaderUtil {
             "ValueSet requires title (or url), publisher, and version for import (missing one or more)",
             IssueType.INVALID, HttpServletResponse.SC_BAD_REQUEST);
       }
-      Subset subset = findSubsetByUri(service, valueSet.getUrl(), version);
-      if (subset != null) {
-        throw FhirUtilityR4.exception(
-            "Can not create multiple ValueSet resources with the same url and version. url: "
-                + valueSet.getUrl() + ", version: " + version + ", duplicate = " + subset.getId(),
-            IssueType.INVALID, HttpServletResponse.SC_CONFLICT);
-      }
-      subset = findSubset(service, abbreviation, publisher, version);
+      checkUrlVersionAvailable(service, valueSet.getUrl(), version, null);
+      Subset subset = findSubset(service, abbreviation, publisher, version);
       if (subset != null) {
         abbreviation = StringUtility.deriveTitleFromUrl(valueSet.getUrl());
       }
 
       subset = new Subset();
       subset.getAttributes().put("loaded", "false");
-      // The HAPI Plan server @Create method blanks the identifier on sending a
-      // code system in. Always create a new identifier.
-      String id = UUID.randomUUID().toString();
-      String originalId = valueSet.getIdElement().getIdPart();
+      final String id = StringUtility.isEmpty(forcedId) ? UUID.randomUUID().toString() : forcedId;
+      final String originalId = valueSet.getIdElement().getIdPart();
       if (!StringUtility.isEmpty(originalId)) {
         subset.getAttributes().put("originalId", originalId);
         idMap.put(originalId, id);
@@ -517,13 +536,14 @@ public final class ValueSetLoaderUtil {
    * @param listener the listener
    * @param isSyndicated the is syndicated
    * @param markLatestRunner the mark latest runner
+   * @param forcedId the Subset id to use (null to generate one)
    * @return the org.hl 7 .fhir.r 5 .model. value set
    * @throws Exception the exception
    */
   private static org.hl7.fhir.r5.model.ValueSet indexValueSetR5(
     final EntityRepositoryService service, final org.hl7.fhir.r5.model.ValueSet valueSet,
     final JsonNode originalRoot, final ProgressListener listener, final Boolean isSyndicated,
-    final MarkLatestRunner markLatestRunner) throws Exception {
+    final MarkLatestRunner markLatestRunner, final String forcedId) throws Exception {
 
     SystemReportUtility.logMemory();
 
@@ -557,24 +577,16 @@ public final class ValueSetLoaderUtil {
             "ValueSet requires title (or url), publisher, and version for import (missing one or more)",
             IssueType.INVALID, HttpServletResponse.SC_BAD_REQUEST);
       }
-      Subset subset = findSubsetByUri(service, valueSet.getUrl(), version);
-      if (subset != null) {
-        throw FhirUtilityR4.exception(
-            "Can not create multiple ValueSet resources with the same url and version. url: "
-                + valueSet.getUrl() + ", version: " + version + ", duplicate = " + subset.getId(),
-            IssueType.INVALID, HttpServletResponse.SC_CONFLICT);
-      }
-      subset = findSubset(service, abbreviation, publisher, version);
+      checkUrlVersionAvailable(service, valueSet.getUrl(), version, null);
+      Subset subset = findSubset(service, abbreviation, publisher, version);
       if (subset != null) {
         abbreviation = StringUtility.deriveTitleFromUrl(valueSet.getUrl());
       }
 
       subset = new Subset();
       subset.getAttributes().put("loaded", "false");
-      // The HAPI Plan server @Create method blanks the identifier on sending a
-      // code system in. Always create a new identifier.
-      String id = UUID.randomUUID().toString();
-      String originalId = valueSet.getIdElement().getIdPart();
+      final String id = StringUtility.isEmpty(forcedId) ? UUID.randomUUID().toString() : forcedId;
+      final String originalId = valueSet.getIdElement().getIdPart();
       if (!StringUtility.isEmpty(originalId)) {
         idMap.put(originalId, id);
         subset.getAttributes().put("originalId", originalId);
@@ -1231,6 +1243,134 @@ private static void applyComposeExcludesR4(final EntityRepositoryService service
     final ResultList<Subset> subset = service.find(searchParams, Subset.class);
 
     return (subset.getItems().isEmpty()) ? null : subset.getItems().get(0);
+  }
+
+  /**
+   * Validates a ValueSet update body before the existing value set is removed.
+   *
+   * @param <T> the generic type
+   * @param service the service
+   * @param bytes the ValueSet JSON
+   * @param id the id of the value set being updated
+   * @param type the ValueSet type (R4 or R5)
+   * @throws Exception if the body cannot be parsed, its id does not match, its url is missing, its
+   *           version cannot be determined, an include has no system, or its url and version
+   *           belong to another value set
+   */
+  public static <T> void validateUpdate(final EntityRepositoryService service, final byte[] bytes,
+    final String id, final Class<T> type) throws Exception {
+    final String json = new String(bytes, StandardCharsets.UTF_8);
+    final JsonNode root;
+    try {
+      root = ThreadLocalMapper.get().readTree(json);
+    } catch (final Exception e) {
+      throw FhirUtilityR4.exception("Unable to parse ValueSet JSON: " + e.getMessage(),
+          IssueType.INVALID, HttpServletResponse.SC_BAD_REQUEST);
+    }
+    final String bodyId = getText(root, "id");
+    if (!StringUtility.isEmpty(bodyId) && !bodyId.equals(id)) {
+      throw FhirUtilityR4.exception("ValueSet.id = " + bodyId + " does not match URL id = " + id,
+          IssueType.INVALID, HttpServletResponse.SC_BAD_REQUEST);
+    }
+    final String url = getText(root, "url");
+    if (StringUtility.isEmpty(url)) {
+      throw FhirUtilityR4.exception("ValueSet.url is required", IssueType.INVALID,
+          HttpServletResponse.SC_BAD_REQUEST);
+    }
+    final String version = type == org.hl7.fhir.r4.model.ValueSet.class
+        ? validateUpdateR4(service, json) : validateUpdateR5(service, json);
+    checkUrlVersionAvailable(service, url, StringUtility.isEmpty(version) ? "0" : version, id);
+  }
+
+  /**
+   * Parses an R4 ValueSet update body and applies the loader's pre-load checks.
+   *
+   * @param service the service
+   * @param json the ValueSet JSON
+   * @return the version the loader would store (possibly injected), or null
+   * @throws Exception if the body cannot be parsed, its version cannot be determined, or an
+   *           include has no system
+   */
+  private static String validateUpdateR4(final EntityRepositoryService service, final String json)
+    throws Exception {
+    final org.hl7.fhir.r4.model.ValueSet valueSet;
+    try {
+      valueSet = FHIR_CONTEXT_R4.newJsonParser().parseResource(
+          org.hl7.fhir.r4.model.ValueSet.class, sanitizeUnknownR4FilterOps(json));
+    } catch (final Exception e) {
+      throw FhirUtilityR4.exception("Unable to parse ValueSet: " + e.getMessage(),
+          IssueType.INVALID, HttpServletResponse.SC_BAD_REQUEST);
+    }
+    injectVersionFromCodeSystemR4(service, valueSet, valueSet.getPublisher());
+    for (final org.hl7.fhir.r4.model.ValueSet.ConceptSetComponent include : valueSet.getCompose()
+        .getInclude()) {
+      if (include.getSystem() == null && include.getValueSet().isEmpty()) {
+        throw FhirUtilityR4.exception("Unable to determine system of value set",
+            IssueType.INVALID, HttpServletResponse.SC_EXPECTATION_FAILED);
+      }
+    }
+    return valueSet.getVersion();
+  }
+
+  /**
+   * Parses an R5 ValueSet update body and applies the loader's pre-load checks.
+   *
+   * @param service the service
+   * @param json the ValueSet JSON
+   * @return the version the loader would store (possibly injected), or null
+   * @throws Exception if the body cannot be parsed, its version cannot be determined, or an
+   *           include has no system
+   */
+  private static String validateUpdateR5(final EntityRepositoryService service, final String json)
+    throws Exception {
+    final org.hl7.fhir.r5.model.ValueSet valueSet;
+    try {
+      valueSet =
+          FHIR_CONTEXT_R5.newJsonParser().parseResource(org.hl7.fhir.r5.model.ValueSet.class, json);
+    } catch (final Exception e) {
+      throw FhirUtilityR4.exception("Unable to parse ValueSet: " + e.getMessage(),
+          IssueType.INVALID, HttpServletResponse.SC_BAD_REQUEST);
+    }
+    injectVersionFromCodeSystemR5(service, valueSet, valueSet.getPublisher());
+    for (final org.hl7.fhir.r5.model.ValueSet.ConceptSetComponent include : valueSet.getCompose()
+        .getInclude()) {
+      if (include.getSystem() == null && include.getValueSet().isEmpty()) {
+        throw FhirUtilityR4.exception("Unable to determine system of value set",
+            IssueType.INVALID, HttpServletResponse.SC_EXPECTATION_FAILED);
+      }
+    }
+    return valueSet.getVersion();
+  }
+
+  /**
+   * Returns the text of a top-level JSON field.
+   *
+   * @param root the root
+   * @param name the field name
+   * @return the text, or null if absent
+   */
+  private static String getText(final JsonNode root, final String name) {
+    return root.hasNonNull(name) ? root.get(name).asString() : null;
+  }
+
+  /**
+   * Rejects a url and version already used by a value set other than the allowed one.
+   *
+   * @param service the service
+   * @param url the ValueSet.url
+   * @param version the version
+   * @param allowedId the id that may already hold the url and version (null for none)
+   * @throws Exception if another value set holds the url and version
+   */
+  private static void checkUrlVersionAvailable(final EntityRepositoryService service,
+    final String url, final String version, final String allowedId) throws Exception {
+    final Subset subset = findSubsetByUri(service, url, version);
+    if (subset != null && !subset.getId().equals(allowedId)) {
+      throw FhirUtilityR4.exception(
+          "Can not create multiple ValueSet resources with the same url and version. url: " + url
+              + ", version: " + version + ", duplicate = " + subset.getId(),
+          IssueType.INVALID, HttpServletResponse.SC_CONFLICT);
+    }
   }
 
   /**

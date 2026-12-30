@@ -41,6 +41,9 @@ test-r4: clean ## Run R4 tests only
 test-r5: clean ## Run R5 tests only
 	./gradlew testR5
 
+test-fhir-tx: ## Run the HL7 terminology ecosystem tests against a built jar (see doc/TX-ECOSYSTEM.md)
+	./tx-ecosystem.sh
+
 run: ## Run the server
 	./run.sh
 
