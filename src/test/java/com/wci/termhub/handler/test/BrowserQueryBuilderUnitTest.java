@@ -56,7 +56,7 @@ public class BrowserQueryBuilderUnitTest {
     // v2-0368-UN / software-system-type-codes-evaluation are intentionally not codes
     // (BrowserQueryBuilder.isCode N/A comments — not individual terminologies here).
     for (final String s : Arrays.asList("43189234", "C48123", "XE8CT", "PA007", "I51.2", "A01.5XXA",
-        "10234-1", "HGNC:12345")) {
+        "10234-1", "HGNC:12345", "68:20.08.08", "28:32")) {
       assertTrue(queryBuilder.isCode(s), "isCode should return true for " + s);
     }
     assertFalse(queryBuilder.isCode("v2-0368-UN"),

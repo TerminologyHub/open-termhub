@@ -169,7 +169,9 @@ public class BrowserQueryBuilder implements QueryBuilder {
         // 10234-1, A01.5XXA, I51.2, 1C61.3Y
         || query.matches("[\\dA-Z]+[\\-.][\\dA-Z]+")
         // HGNC:12345
-        || query.matches("[A-Z]+\\:\\d+");
+        || query.matches("[A-Z]+\\:\\d+")
+        // AHFS - 28:32 or 68:20.08.08
+        || query.matches("[0-9]+\\:[\\d\\.]+");
 
     // N/A: because these are not individual terminologies in here
     // HL7FHIR-R4: software-system-type-codes-evaluation
@@ -191,7 +193,9 @@ public class BrowserQueryBuilder implements QueryBuilder {
         // 10234-1, a01.5xxa, i51.2, 1cC61.3y
         || query.matches("[\\da-z]+[\\-.][\\da-z]+")
         // hgnc:12345
-        || query.matches("[a-z]+\\:\\d+");
+        || query.matches("[a-z]+\\:\\d+")
+        // AHFS - 28:32 or 68:20.08.08
+        || query.matches("[0-9]+\\:[\\d\\.]+");
 
     // N/A: because these are not individual terminologies in here
     // HL7FHIR-R4: software-system-type-codes-evaluation
