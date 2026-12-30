@@ -107,11 +107,12 @@ public class BrowserQueryBuilder implements QueryBuilder {
 
       // code:15771004 OR name:(15771004) OR terms.name:(15771004)
       if (isCode(query)) {
-        clauses.add("code:" + query + "^100");
-        clauses.add("identifiers.id:" + query + "^100");
+        clauses.add("code:" + escapeCode(query) + "^100");
+        clauses.add("identifiers.id:" + escapeCode(query) + "^100");
       } else if (isLowercaseCode(query)) {
         // check both uppercase and lowercase
-        clauses.add("(code:" + query.toUpperCase() + "^100 OR code:" + query + "^100)");
+        clauses.add("(code:" + escapeCode(query.toUpperCase()) + "^100 OR code:"
+            + escapeCode(query) + "^100)");
       }
 
       // Concept name exact match
@@ -153,6 +154,21 @@ public class BrowserQueryBuilder implements QueryBuilder {
     }
     return sb.toString();
 
+  }
+
+  /**
+   * Escape a code for use as a query term. Codes can contain query syntax characters (e.g. the
+   * colon in AHFS 28:32 or HGNC:12345), so those are escaped, but a trailing * is kept as a
+   * wildcard because isCode/isLowercaseCode accept it for prefix searches (e.g. A01*).
+   *
+   * @param code the code
+   * @return the escaped code
+   */
+  private static String escapeCode(final String code) {
+    if (code.endsWith("*")) {
+      return StringUtility.escapeQuery(code.substring(0, code.length() - 1)) + "*";
+    }
+    return StringUtility.escapeQuery(code);
   }
 
   /**
