@@ -168,26 +168,22 @@ public final class FhirUtility {
       if (cached != null) {
         return cached;
       }
-      final SearchParameters params = new SearchParameters();
-      params.setQuery("*:*");
-      params.setLimit(100);
-
       if (logger.isDebugEnabled()) {
-        logger.debug("Looking up terminologies with query: {}", params.getQuery());
+        logger.debug("Looking up terminologies with query: *:*");
       }
-      final ResultList<Terminology> terminologies = service.find(params, Terminology.class);
+      final List<Terminology> terminologies = service.findAll("*:*", null, Terminology.class);
       if (logger.isDebugEnabled()) {
-        logger.debug("Found {} terminologies", terminologies.getItems().size());
+        logger.debug("Found {} terminologies", terminologies.size());
       }
 
-      for (final Terminology term : terminologies.getItems()) {
+      for (final Terminology term : terminologies) {
         if (logger.isDebugEnabled()) {
           logger.debug("Found terminology: {} ({}), version: {}, publisher: {}", term.getName(),
               term.getAbbreviation(), term.getVersion(), term.getPublisher());
         }
       }
 
-      final List<Terminology> items = List.copyOf(terminologies.getItems());
+      final List<Terminology> items = List.copyOf(terminologies);
       allTerminologiesCache.put(LOOKUP_TERMINOLOGIES_KEY, items);
       return items;
     }

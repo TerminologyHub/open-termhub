@@ -197,14 +197,17 @@ public final class CodeSystemLoaderUtil {
       if ("supplement".equals(jsonContent.path("content").asString(null))) {
         validateSupplementBase(service, jsonContent.path("supplements").asString(null));
       }
-      Terminology terminology = findTerminologyByUri(service, url, version);
+      Terminology terminology = null;
       // Same url+version with a different abbreviation is allowed (SNOMED CT vs
       // SNOMEDCT_US share http://snomed.info/sct; syndication may rewrite version to the date).
-      if (terminology != null && abbreviation.equals(terminology.getAbbreviation())) {
-        throw FhirUtilityR4.exception(
-            "Can not create multiple CodeSystem resources with the same url and version. url: "
-                + url + ", version: " + version + ", duplicate = " + terminology.getId(),
-            IssueType.INVALID, HttpServletResponse.SC_CONFLICT);
+      // A clash suffix (_2, _3) still means this url+version was already loaded.
+      for (final Terminology existing : findTerminologiesByUri(service, url, version)) {
+        if (isReloadOfSameCodeSystem(abbreviation, existing.getAbbreviation())) {
+          throw FhirUtilityR4.exception(
+              "Can not create multiple CodeSystem resources with the same url and version. url: "
+                  + url + ", version: " + version + ", duplicate = " + existing.getId(),
+              IssueType.INVALID, HttpServletResponse.SC_CONFLICT);
+        }
       }
       terminology = findTerminology(service, abbreviation, publisher, version);
 
@@ -430,11 +433,11 @@ public final class CodeSystemLoaderUtil {
   }
 
   /**
-   * Validates that a supplement's target code system is loaded exactly once.
+   * Validates that a supplement's target code system URL is loaded.
    *
    * @param service the service
    * @param supplements the CodeSystem.supplements canonical
-   * @throws Exception if the target is missing, not loaded, or ambiguous
+   * @throws Exception if the target URL is missing, not loaded, or ambiguous
    */
   private static void validateSupplementBase(final EntityRepositoryService service,
     final String supplements) throws Exception {
@@ -446,6 +449,13 @@ public final class CodeSystemLoaderUtil {
     final List<Terminology> bases =
         CodeSystemSupplementSupport.findBaseTerminologies(service, supplements);
     if (bases.isEmpty()) {
+      // A pinned version that is not loaded still succeeds when another version of the URL is.
+      final CodeSystemSupplementSupport.Canonical parts =
+          CodeSystemSupplementSupport.parseCanonical(supplements);
+      if (parts != null && !StringUtility.isEmpty(parts.getVersion())
+          && !CodeSystemSupplementSupport.findBaseTerminologies(service, parts.getUrl()).isEmpty()) {
+        return;
+      }
       throw FhirUtilityR4.exception("Supplemented code system not loaded: " + supplements,
           IssueType.NOTFOUND, HttpServletResponse.SC_EXPECTATION_FAILED);
     }
@@ -454,6 +464,32 @@ public final class CodeSystemLoaderUtil {
           + " versions loaded for " + supplements, IssueType.INVALID,
           HttpServletResponse.SC_EXPECTATION_FAILED);
     }
+  }
+
+  /**
+   * Whether a stored abbreviation is this CodeSystem: the computed value or a clash suffix.
+   *
+   * @param computed the abbreviation computed from the incoming title
+   * @param stored the abbreviation already stored for the same url and version
+   * @return true when this is a reload of the same CodeSystem
+   */
+  private static boolean isReloadOfSameCodeSystem(final String computed, final String stored) {
+    if (computed == null || stored == null) {
+      return false;
+    }
+    if (computed.equals(stored)) {
+      return true;
+    }
+    final String prefix = computed + "_";
+    if (!stored.startsWith(prefix) || stored.length() == prefix.length()) {
+      return false;
+    }
+    for (int i = prefix.length(); i < stored.length(); i++) {
+      if (!Character.isDigit(stored.charAt(i))) {
+        return false;
+      }
+    }
+    return true;
   }
 
   /**
@@ -485,20 +521,20 @@ public final class CodeSystemLoaderUtil {
   }
 
   /**
-   * Find terminology by CodeSystem URL and version.
+   * Find terminologies by CodeSystem URL and version.
    *
    * @param service the service
    * @param uri the CodeSystem.url
    * @param version the version
-   * @return matching terminology or null
+   * @return matching terminologies (empty if none)
    * @throws Exception the exception
    */
-  private static Terminology findTerminologyByUri(final EntityRepositoryService service,
+  private static List<Terminology> findTerminologiesByUri(final EntityRepositoryService service,
     final String uri, final String version) throws Exception {
     if (StringUtility.isEmpty(uri)) {
-      return null;
+      return List.of();
     }
-    String versionToLookup = version;
+    final String versionToLookup = version;
     final SearchParameters searchParams = new SearchParameters();
     // Do not use version:* — escapeQuery turns * into a literal and misses versionless CS rows
     if (versionToLookup == null || versionToLookup.isEmpty() || "*".equals(versionToLookup)) {
@@ -508,8 +544,9 @@ public final class CodeSystemLoaderUtil {
           "uri:" + StringUtility.escapeQuery(uri),
           "attributes.fhirVersion:" + StringUtility.escapeQuery(versionToLookup)));
     }
-    final ResultList<Terminology> terminology = service.find(searchParams, Terminology.class);
-    return (terminology.getItems().isEmpty()) ? null : terminology.getItems().get(0);
+    searchParams.setLimit(1000);
+    final ResultList<Terminology> list = service.find(searchParams, Terminology.class);
+    return list.getItems();
   }
 
   /**
