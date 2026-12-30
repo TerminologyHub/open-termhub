@@ -12,6 +12,8 @@ package com.wci.termhub.fhir.util;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 import org.apache.commons.io.FileUtils;
@@ -19,6 +21,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
+import tools.jackson.databind.JsonNode;
 import com.wci.termhub.EnablePostLoadComputations;
 import com.wci.termhub.algo.DefaultProgressListener;
 import com.wci.termhub.algo.MarkLatestRunner;
@@ -79,7 +82,9 @@ public class TxResourceLoader {
    * @throws Exception if loading fails
    */
   public void loadR4Raw(final List<byte[]> resourceJsons) throws Exception {
-    for (final byte[] bytes : resourceJsons) {
+    final List<byte[]> ordered = new ArrayList<>(resourceJsons);
+    ordered.sort(Comparator.comparing(TxResourceLoader::isSupplement));
+    for (final byte[] bytes : ordered) {
       final String type = readResourceType(bytes);
       if ("CodeSystem".equals(type)) {
         load(bytes, org.hl7.fhir.r4.model.CodeSystem.class);
@@ -100,7 +105,10 @@ public class TxResourceLoader {
    * @throws Exception if loading fails
    */
   public void loadR4(final List<org.hl7.fhir.r4.model.Resource> resources) throws Exception {
-    for (final org.hl7.fhir.r4.model.Resource resource : resources) {
+    final List<org.hl7.fhir.r4.model.Resource> ordered = new ArrayList<>(resources);
+    ordered.sort(Comparator.comparing(r -> r instanceof org.hl7.fhir.r4.model.CodeSystem cs
+        && cs.getContent() == org.hl7.fhir.r4.model.CodeSystem.CodeSystemContentMode.SUPPLEMENT));
+    for (final org.hl7.fhir.r4.model.Resource resource : ordered) {
       if (resource instanceof org.hl7.fhir.r4.model.CodeSystem) {
         loadR4(resource, org.hl7.fhir.r4.model.CodeSystem.class);
       } else if (resource instanceof org.hl7.fhir.r4.model.ValueSet) {
@@ -125,13 +133,32 @@ public class TxResourceLoader {
   }
 
   /**
+   * Whether serialized JSON is a CodeSystem supplement.
+   *
+   * @param bytes the JSON
+   * @return true for a supplement, false otherwise (including unparseable JSON)
+   */
+  private static boolean isSupplement(final byte[] bytes) {
+    try {
+      final JsonNode root = ThreadLocalMapper.get().readTree(bytes);
+      return "CodeSystem".equals(root.path("resourceType").asString(null))
+          && "supplement".equals(root.path("content").asString(null));
+    } catch (final Exception e) {
+      return false;
+    }
+  }
+
+  /**
    * Loads R5 terminology resources.
    *
    * @param resources the resources
    * @throws Exception if loading fails
    */
   public void loadR5(final List<org.hl7.fhir.r5.model.Resource> resources) throws Exception {
-    for (final org.hl7.fhir.r5.model.Resource resource : resources) {
+    final List<org.hl7.fhir.r5.model.Resource> ordered = new ArrayList<>(resources);
+    ordered.sort(Comparator.comparing(r -> r instanceof org.hl7.fhir.r5.model.CodeSystem cs
+        && cs.getContent() == org.hl7.fhir.r5.model.Enumerations.CodeSystemContentMode.SUPPLEMENT));
+    for (final org.hl7.fhir.r5.model.Resource resource : ordered) {
       if (resource instanceof org.hl7.fhir.r5.model.CodeSystem) {
         loadR5(resource, org.hl7.fhir.r5.model.CodeSystem.class);
       } else if (resource instanceof org.hl7.fhir.r5.model.ValueSet) {

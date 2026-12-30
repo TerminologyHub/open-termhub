@@ -1,0 +1,38 @@
+{
+  "resourceType" : "CodeSystem",
+  "id" : "icd10cm-supplement-sandbox-r5",
+  "url" : "http://example.org/fhir/CodeSystem/icd10cm-supplement-sandbox",
+  "version" : "2026",
+  "name" : "ICD10CMSupplementSandbox",
+  "title" : "ICD10CM-SUPP",
+  "status" : "active",
+  "publisher" : "SANDBOX",
+  "content" : "supplement",
+  "supplements" : "http://hl7.org/fhir/sid/icd-10-cm",
+  "property" : [
+    {
+      "code" : "RVU",
+      "description" : "Relative value unit",
+      "type" : "decimal",
+      "uri" : "https://terminologyhub.com/model/concept/attribute/RVU"
+    }
+  ],
+  "concept" : [
+    {
+      "code" : "C50-C50",
+      "display" : "Malignant neoplasms of breast (C50)",
+      "designation" : [
+        {
+          "language" : "en",
+          "value" : "Supplement test designation"
+        }
+      ],
+      "property" : [
+        {
+          "code" : "RVU",
+          "valueDecimal" : 1.23
+        }
+      ]
+    }
+  ]
+}

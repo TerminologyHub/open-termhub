@@ -785,6 +785,8 @@ public class CodeSystemProviderR4 implements IResourceProvider {
         terminology.getVersion(), requestedSupplements);
     CodeSystemSupplementSupport.addGlobalExtensionCodesCanonicals(searchService,
         terminology.getUri(), terminology.getVersion(), requestedSupplements);
+    CodeSystemSupplementSupport.addLoadedSupplementCanonicals(searchService, terminology.getUri(),
+        terminology.getVersion(), requestedSupplements);
     final List<Terminology> resolvedSupplements = CodeSystemSupplementSupport.resolveSupplements(
         searchService, requestedSupplements, terminology.getUri(), terminology.getVersion());
     for (int i = 0; i < resolvedSupplements.size(); i++) {

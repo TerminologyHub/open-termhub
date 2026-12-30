@@ -37,12 +37,14 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
+import com.wci.termhub.algo.DefaultProgressListener;
 import com.wci.termhub.model.Concept;
 import com.wci.termhub.model.ConceptRef;
 import com.wci.termhub.model.ConceptRelationship;
@@ -62,13 +64,17 @@ import com.wci.termhub.model.ResultListSubset;
 import com.wci.termhub.model.ResultListSubsetMember;
 import com.wci.termhub.model.ResultListTerm;
 import com.wci.termhub.model.ResultListTerminology;
+import com.wci.termhub.model.SearchParameters;
 import com.wci.termhub.model.Subset;
 import com.wci.termhub.model.SubsetMember;
 import com.wci.termhub.model.SubsetRef;
 import com.wci.termhub.model.Term;
 import com.wci.termhub.model.Terminology;
+import com.wci.termhub.service.EntityRepositoryService;
 import com.wci.termhub.util.CodeSystemLoaderUtil;
 import com.wci.termhub.util.ConceptMapLoaderUtil;
+import com.wci.termhub.util.StringUtility;
+import com.wci.termhub.util.TerminologyUtility;
 
 /**
  * Unit tests for TerminologyServiceRestImpl. All systems tests are order 1. All get/find tests are
@@ -89,6 +95,12 @@ public class TerminologyServiceRestImplUnitTest extends AbstractTerminologyServe
    */
   @Autowired
   private MockMvc mockMvc;
+
+  /**
+   * The search service.
+   */
+  @Autowired
+  private EntityRepositoryService searchService;
 
   /**
    * The base url.
@@ -464,6 +476,50 @@ public class TerminologyServiceRestImplUnitTest extends AbstractTerminologyServe
       assertThat(concept.getId()).isNotNull();
       assertThat(concept.getTerminology()).isEqualTo(terminology);
       assertThat(concept.getCode()).isIn(codes);
+    }
+  }
+
+  /**
+   * Test get concept merges a loaded supplement's designation and property.
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  @Order(FIND)
+  public void testGetConceptWithSupplement() throws Exception {
+    CodeSystemLoaderUtil.loadCodeSystem(searchService,
+        new ClassPathResource("data/CodeSystem-icd10cm-supplement-sandbox-r5.json").getFile(),
+        false, org.hl7.fhir.r5.model.CodeSystem.class, new DefaultProgressListener());
+    try {
+      final String url = baseUrl + "/concept/ICD10CM/C50-C50?include=full";
+      LOGGER.info("Testing url - {}", url);
+      final MvcResult result = mockMvc.perform(get(url)).andExpect(status().isOk()).andReturn();
+      final Concept concept =
+          objectMapper.readValue(result.getResponse().getContentAsString(), Concept.class);
+      assertEquals("C50-C50", concept.getCode());
+      assertTrue(concept.getTerms().stream()
+          .anyMatch(t -> "Supplement test designation".equals(t.getName())));
+      assertEquals("1.23", concept.getAttributes().get("RVU"));
+
+      final MvcResult codesResult = mockMvc
+          .perform(get(baseUrl + "/concept/ICD10CM?codes=C50-C50&include=full"))
+          .andExpect(status().isOk()).andReturn();
+      final List<Concept> concepts = objectMapper.readValue(
+          codesResult.getResponse().getContentAsString(), new TypeReference<List<Concept>>() {
+            // n/a
+          });
+      assertEquals(1, concepts.size());
+      assertTrue(concepts.get(0).getTerms().stream()
+          .anyMatch(t -> "Supplement test designation".equals(t.getName())));
+      assertEquals("1.23", concepts.get(0).getAttributes().get("RVU"));
+    } finally {
+      final SearchParameters params = new SearchParameters();
+      params.setQuery("uri:" + StringUtility
+          .escapeQuery("http://example.org/fhir/CodeSystem/icd10cm-supplement-sandbox"));
+      for (final Terminology terminology : searchService.find(params, Terminology.class)
+          .getItems()) {
+        TerminologyUtility.removeTerminology(searchService, terminology.getId());
+      }
     }
   }
 

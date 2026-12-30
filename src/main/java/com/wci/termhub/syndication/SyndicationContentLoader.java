@@ -37,6 +37,7 @@ import tools.jackson.core.JsonToken;
 import tools.jackson.databind.JsonNode;
 import com.wci.termhub.algo.DefaultProgressListener;
 import com.wci.termhub.algo.MarkLatestRunner;
+import com.wci.termhub.fhir.util.CodeSystemSupplementSupport;
 import com.wci.termhub.lucene.LuceneDataAccess;
 import com.wci.termhub.model.Mapset;
 import com.wci.termhub.model.ResultList;
@@ -329,6 +330,7 @@ public class SyndicationContentLoader {
     // First pass: try to load all entries
     final List<SyndicationFeedEntry> failedEntries = new ArrayList<>();
     final List<SyndicationFeedEntry> retryEntries = new ArrayList<>();
+    final List<SyndicationFeedEntry> deferredSupplements = new ArrayList<>();
 
     for (final SyndicationFeedEntry entry : entries) {
       // Skip if already processed in this run
@@ -343,8 +345,22 @@ public class SyndicationContentLoader {
 
       try {
         loadSingleEntry(entry, feed, feedVersions, results);
+      } catch (final SupplementBaseNotLoadedException e) {
+        logger.info("Deferring supplement until other content is loaded: {}", e.getMessage());
+        deferredSupplements.add(entry);
       } catch (final Exception e) {
         logger.warn("Failed to load entry on first attempt: {}", entry.getTitle(), e);
+        failedEntries.add(entry);
+        retryEntries.add(entry);
+      }
+    }
+
+    // Supplements load after the code systems they supplement
+    for (final SyndicationFeedEntry entry : deferredSupplements) {
+      try {
+        loadSingleEntry(entry, feed, feedVersions, results);
+      } catch (final Exception e) {
+        logger.warn("Failed to load deferred supplement: {}", entry.getTitle(), e);
         failedEntries.add(entry);
         retryEntries.add(entry);
       }
@@ -470,6 +486,13 @@ public class SyndicationContentLoader {
 
       switch (effectiveResourceType) {
         case CODESYSTEM:
+          final String supplementTarget = getSupplementTarget(file);
+          if (supplementTarget != null && CodeSystemSupplementSupport
+              .findBaseTerminologies(searchService, supplementTarget).isEmpty()) {
+            FileUtils.deleteDirectory(extractDir);
+            throw new SupplementBaseNotLoadedException("Supplement " + entry.getTitle()
+                + " requires code system not yet loaded: " + supplementTarget);
+          }
           final org.hl7.fhir.r5.model.CodeSystem loadedCodeSystem =
               CodeSystemLoaderUtil.loadCodeSystem(searchService, file, enablePostLoadComputations,
                   org.hl7.fhir.r5.model.CodeSystem.class, new DefaultProgressListener(),
@@ -796,6 +819,36 @@ public class SyndicationContentLoader {
 
       throw new Exception("Unable to find resourceType field");
     }
+  }
+
+  /**
+   * Gets the CodeSystem.supplements canonical when the file is a supplement.
+   *
+   * @param file the file
+   * @return the supplemented canonical, or null if the file is not a supplement
+   * @throws Exception the exception
+   */
+  private String getSupplementTarget(final File file) throws Exception {
+    String content = null;
+    String supplements = null;
+    try (JsonParser parser = ThreadLocalMapper.get().createParser(file)) {
+      if (parser.nextToken() != JsonToken.START_OBJECT) {
+        throw new IOException("Expected start of object at the root of the file.");
+      }
+      while (parser.nextToken() != JsonToken.END_OBJECT) {
+        final String fieldName = parser.currentName();
+        parser.nextToken();
+        if ("content".equals(fieldName)) {
+          content = parser.getValueAsString();
+        } else if ("supplements".equals(fieldName)) {
+          supplements = parser.getValueAsString();
+        } else {
+          parser.skipChildren();
+        }
+      }
+    }
+    return "supplement".equals(content) && supplements != null && !supplements.isEmpty()
+        ? supplements : null;
   }
 
   /**
