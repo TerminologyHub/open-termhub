@@ -18,7 +18,10 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 import org.hl7.fhir.r5.model.CodeSystem;
 import org.junit.jupiter.api.Test;
@@ -36,6 +39,7 @@ import com.wci.termhub.model.SearchParameters;
 import com.wci.termhub.model.Terminology;
 import com.wci.termhub.service.EntityRepositoryService;
 import com.wci.termhub.util.CodeSystemLoaderUtil;
+import com.wci.termhub.util.StringUtility;
 import com.wci.termhub.util.TerminologyUtility;
 
 /**
@@ -145,6 +149,46 @@ public class CodeSystemLoadUnitTest extends AbstractTerminologyTest {
     } finally {
       for (final String id : loadedIds) {
         TerminologyUtility.removeTerminology(searchService, id);
+      }
+    }
+  }
+
+  /**
+   * A CodeSystem whose url+version is already being loaded is rejected as a duplicate.
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  public void testInProgressLoadRejected() throws Exception {
+    final String url = "http://example.org/op-load/in-progress";
+    final Terminology inProgress = new Terminology();
+    inProgress.setId(UUID.randomUUID().toString());
+    inProgress.setUri(url);
+    inProgress.setVersion("1");
+    inProgress.setAbbreviation("IN_PROGRESS_LOAD");
+    inProgress.setPublisher("OP-1866 test");
+    inProgress.setName("in-progress");
+    final Map<String, String> attributes = new HashMap<>();
+    attributes.put("loaded", "false");
+    attributes.put("fhirVersion", "1");
+    inProgress.setAttributes(attributes);
+    searchService.add(Terminology.class, inProgress);
+    final File file = writeCodeSystem("in-progress-load", url, "In Progress Load");
+    try {
+      final FHIRServerResponseException e = assertThrows(FHIRServerResponseException.class,
+          () -> CodeSystemLoaderUtil.loadCodeSystem(searchService, file, false, CodeSystem.class,
+              new DefaultProgressListener()));
+      assertEquals(409, e.getStatusCode());
+    } finally {
+      Files.deleteIfExists(file.toPath());
+      searchService.remove(inProgress.getId(), Terminology.class);
+      final SearchParameters params = new SearchParameters();
+      params.setQuery("uri:" + StringUtility.escapeQuery(url));
+      params.setFilterUnloaded(false);
+      params.setLimit(10);
+      for (final Terminology terminology : searchService.find(params, Terminology.class)
+          .getItems()) {
+        TerminologyUtility.removeTerminology(searchService, terminology.getId());
       }
     }
   }
