@@ -67,6 +67,9 @@ public final class CodeSystemLoaderUtil {
   /** The logger. */
   private static final Logger LOGGER = LoggerFactory.getLogger(CodeSystemLoaderUtil.class);
 
+  /** Serializes duplicate checks with terminology creation. */
+  private static final Object LOAD_LOCK = new Object();
+
   /** The id map. Used by QA to map from test files to internal ids. */
   private static Map<String, String> idMap =
       new LinkedHashMap<String, String>(101 * 4 / 3, 0.75f, true) {
@@ -198,34 +201,36 @@ public final class CodeSystemLoaderUtil {
         validateSupplementBase(service, jsonContent.path("supplements").asString(null));
       }
       Terminology terminology = null;
-      // Same url+version with a different abbreviation is allowed (SNOMED CT vs
-      // SNOMEDCT_US share http://snomed.info/sct; syndication may rewrite version to the date).
-      // A clash suffix (_2, _3) still means this url+version was already loaded.
-      for (final Terminology existing : findTerminologiesByUri(service, url, version)) {
-        if (isReloadOfSameCodeSystem(abbreviation, existing.getAbbreviation())) {
-          throw FhirUtilityR4.exception(
-              "Can not create multiple CodeSystem resources with the same url and version. url: "
-                  + url + ", version: " + version + ", duplicate = " + existing.getId(),
-              IssueType.INVALID, HttpServletResponse.SC_CONFLICT);
+      synchronized (LOAD_LOCK) {
+        // Same url+version with a different abbreviation is allowed (SNOMED CT vs
+        // SNOMEDCT_US share http://snomed.info/sct; syndication may rewrite version to the date).
+        // A clash suffix (_2, _3) still means this url+version was already loaded.
+        for (final Terminology existing : findTerminologiesByUri(service, url, version)) {
+          if (isReloadOfSameCodeSystem(abbreviation, existing.getAbbreviation())) {
+            throw FhirUtilityR4.exception(
+                "Can not create multiple CodeSystem resources with the same url and version. url: "
+                    + url + ", version: " + version + ", duplicate = " + existing.getId(),
+                IssueType.INVALID, HttpServletResponse.SC_CONFLICT);
+          }
         }
-      }
-      terminology = findTerminology(service, abbreviation, publisher, version);
+        terminology = findTerminology(service, abbreviation, publisher, version);
 
-      if (terminology != null) {
-        if (url.equals(terminology.getUri())) {
-          throw FhirUtilityR4.exception(
-              "Can not create multiple CodeSystem resources with the same url and version. url: "
-                  + url + ", version: " + version + ", duplicate = " + terminology.getId(),
-              IssueType.INVALID, HttpServletResponse.SC_CONFLICT);
+        if (terminology != null) {
+          if (url.equals(terminology.getUri())) {
+            throw FhirUtilityR4.exception(
+                "Can not create multiple CodeSystem resources with the same url and version. url: "
+                    + url + ", version: " + version + ", duplicate = " + terminology.getId(),
+                IssueType.INVALID, HttpServletResponse.SC_CONFLICT);
+          }
+          // Same title, different URL (e.g. lang-ende vs lang-ende-N). Pick an unused abbreviation.
+          abbreviation = StringUtility.resolveAbbreviationClash(abbreviation,
+              a -> findTerminology(service, a, publisher, version) != null);
         }
-        // Same title, different URL (e.g. lang-ende vs lang-ende-N). Pick an unused abbreviation.
-        abbreviation = StringUtility.resolveAbbreviationClash(abbreviation,
-            a -> findTerminology(service, a, publisher, version) != null);
-      }
 
-      // Create the terminology
-      terminology =
-          createTerminology(service, jsonContent, enablePostLoadComputations, abbreviation);
+        // Create the terminology
+        terminology =
+            createTerminology(service, jsonContent, enablePostLoadComputations, abbreviation);
+      }
 
       // Extract metadata from root
       final List<Metadata> metadataList = createMetadata(terminology, jsonContent);
@@ -493,7 +498,7 @@ public final class CodeSystemLoaderUtil {
   }
 
   /**
-   * Gets the terminology.
+   * Gets the terminology, including an in-progress load.
    *
    * @param service the service
    * @param abbreviation the abbreviation
@@ -515,13 +520,14 @@ public final class CodeSystemLoaderUtil {
     final SearchParameters searchParams = new SearchParameters();
     searchParams.setQuery(
         TerminologyUtility.getTerminologyAbbrQuery(abbreviation, publisher, versionToLookup));
+    searchParams.setFilterUnloaded(false);
     final ResultList<Terminology> terminology = service.find(searchParams, Terminology.class);
 
     return (terminology.getItems().isEmpty()) ? null : terminology.getItems().get(0);
   }
 
   /**
-   * Find terminologies by CodeSystem URL and version.
+   * Find terminologies by CodeSystem URL and version, including in-progress loads.
    *
    * @param service the service
    * @param uri the CodeSystem.url
@@ -545,6 +551,7 @@ public final class CodeSystemLoaderUtil {
           "attributes.fhirVersion:" + StringUtility.escapeQuery(versionToLookup)));
     }
     searchParams.setLimit(1000);
+    searchParams.setFilterUnloaded(false);
     final ResultList<Terminology> list = service.find(searchParams, Terminology.class);
     return list.getItems();
   }
