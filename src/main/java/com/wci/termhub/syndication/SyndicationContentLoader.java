@@ -39,6 +39,7 @@ import com.wci.termhub.algo.DefaultProgressListener;
 import com.wci.termhub.algo.MarkLatestRunner;
 import com.wci.termhub.fhir.util.CodeSystemSupplementSupport;
 import com.wci.termhub.lucene.LuceneDataAccess;
+import com.wci.termhub.model.HasId;
 import com.wci.termhub.model.Mapset;
 import com.wci.termhub.model.ResultList;
 import com.wci.termhub.model.SearchParameters;
@@ -49,6 +50,7 @@ import com.wci.termhub.service.EntityRepositoryService;
 import com.wci.termhub.util.CodeSystemLoaderUtil;
 import com.wci.termhub.util.ConceptMapLoaderUtil;
 import com.wci.termhub.util.FileUtility;
+import com.wci.termhub.util.StringUtility;
 import com.wci.termhub.util.TerminologyUtility;
 import com.wci.termhub.util.ThreadLocalMapper;
 import com.wci.termhub.util.ValueSetLoaderUtil;
@@ -502,14 +504,16 @@ public class SyndicationContentLoader {
           // Ensure a fresh reader view for newly indexed terminology
           LuceneDataAccess.clearReaderForClass(Terminology.class);
           final String versionNormalized = normalizeVersion(loadedCodeSystem.getVersion());
-          final Terminology terminologyInternal = getTerminologyWithRetry(
-              loadedCodeSystem.getTitle(), loadedCodeSystem.getPublisher(), versionNormalized);
+          final Terminology terminologyInternal =
+              getWithRetry(loadedCodeSystem.getIdElement().getIdPart(), Terminology.class);
           if (terminologyInternal == null) {
+            final String abbreviation = StringUtility
+                .computeAbbreviation(loadedCodeSystem.getTitle(), loadedCodeSystem.getUrl());
             logger.warn(
                 "Loaded terminology not immediately searchable; proceeding with known values: {} | {} | {}",
-                loadedCodeSystem.getTitle(), loadedCodeSystem.getPublisher(), versionNormalized);
-            contentTracker.markContentAsLoaded(entry, effectiveResourceType,
-                loadedCodeSystem.getTitle(), loadedCodeSystem.getPublisher(), versionNormalized,
+                abbreviation, loadedCodeSystem.getPublisher(), versionNormalized);
+            contentTracker.markContentAsLoaded(entry, effectiveResourceType, abbreviation,
+                loadedCodeSystem.getPublisher(), versionNormalized,
                 syndicationClient.getSyndicationUrl());
             results.addResults(effectiveResourceType, 1, 0);
             break;
@@ -539,14 +543,16 @@ public class SyndicationContentLoader {
           // Ensure a fresh reader view for newly indexed subsets
           LuceneDataAccess.clearReaderForClass(Subset.class);
           final String versionNormalizedSubset = normalizeVersion(loadedSubset.getVersion());
-          final Subset subsetInternal = getSubsetWithRetry(loadedSubset.getTitle(),
-              loadedSubset.getPublisher(), versionNormalizedSubset);
+          final Subset subsetInternal =
+              getWithRetry(loadedSubset.getIdElement().getIdPart(), Subset.class);
           if (subsetInternal == null) {
+            final String abbreviation =
+                StringUtility.computeAbbreviation(loadedSubset.getTitle(), loadedSubset.getUrl());
             logger.warn(
                 "Loaded subset not immediately searchable; proceeding with known values: {} | {} | {}",
-                loadedSubset.getTitle(), loadedSubset.getPublisher(), versionNormalizedSubset);
-            contentTracker.markContentAsLoaded(entry, effectiveResourceType,
-                loadedSubset.getTitle(), loadedSubset.getPublisher(), versionNormalizedSubset,
+                abbreviation, loadedSubset.getPublisher(), versionNormalizedSubset);
+            contentTracker.markContentAsLoaded(entry, effectiveResourceType, abbreviation,
+                loadedSubset.getPublisher(), versionNormalizedSubset,
                 syndicationClient.getSyndicationUrl());
             results.addResults(effectiveResourceType, 1, 0);
             break;
@@ -576,16 +582,17 @@ public class SyndicationContentLoader {
           // Ensure a fresh reader view for newly indexed mapsets
           LuceneDataAccess.clearReaderForClass(Mapset.class);
           final String versionNormalizedMapset = normalizeVersion(loadedConceptMap.getVersion());
-          final Mapset mapsetInternal = getMapsetWithRetry(loadedConceptMap.getTitle(),
-              loadedConceptMap.getPublisher(), versionNormalizedMapset);
+          final Mapset mapsetInternal =
+              getWithRetry(loadedConceptMap.getIdElement().getIdPart(), Mapset.class);
           if (mapsetInternal == null) {
+            final String abbreviation = StringUtility
+                .computeAbbreviation(loadedConceptMap.getTitle(), loadedConceptMap.getUrl());
             logger.warn(
                 "Loaded mapset not immediately searchable; proceeding with known values: {} | {} | {}",
-                loadedConceptMap.getTitle(), loadedConceptMap.getPublisher(),
-                versionNormalizedMapset);
-            contentTracker.markContentAsLoaded(entry, effectiveResourceType,
-                loadedConceptMap.getTitle(), loadedConceptMap.getPublisher(),
-                versionNormalizedMapset, syndicationClient.getSyndicationUrl());
+                abbreviation, loadedConceptMap.getPublisher(), versionNormalizedMapset);
+            contentTracker.markContentAsLoaded(entry, effectiveResourceType, abbreviation,
+                loadedConceptMap.getPublisher(), versionNormalizedMapset,
+                syndicationClient.getSyndicationUrl());
             results.addResults(effectiveResourceType, 1, 0);
             break;
           }
@@ -660,75 +667,22 @@ public class SyndicationContentLoader {
   }
 
   /**
-   * Retry helper for terminology lookup.
+   * Retry helper for looking up a just-loaded terminology, subset, or mapset by id.
    *
-   * @param abbr the abbr
-   * @param publisher the publisher
-   * @param version the version
-   * @return the terminology with retry
+   * @param <T> the type
+   * @param id the id
+   * @param clazz the class
+   * @return the entity, or null if not found after retries
    * @throws Exception the exception
    */
-  private Terminology getTerminologyWithRetry(final String abbr, final String publisher,
-    final String version) throws Exception {
+  private <T extends HasId> T getWithRetry(final String id, final Class<T> clazz)
+    throws Exception {
     for (int i = 0; i < 5; i++) {
       try {
-        LuceneDataAccess.clearReaderForClass(Terminology.class);
-        final Terminology t =
-            TerminologyUtility.getTerminology(searchService, abbr, publisher, version);
-        if (t != null) {
-          return t;
-        }
-        Thread.sleep(150);
-      } catch (final Exception e) {
-        Thread.sleep(150);
-      }
-    }
-    return null;
-  }
-
-  /**
-   * Retry helper for subset lookup.
-   *
-   * @param title the title
-   * @param publisher the publisher
-   * @param version the version
-   * @return the subset with retry
-   * @throws Exception the exception
-   */
-  private Subset getSubsetWithRetry(final String title, final String publisher,
-    final String version) throws Exception {
-    for (int i = 0; i < 5; i++) {
-      try {
-        LuceneDataAccess.clearReaderForClass(Subset.class);
-        final Subset s = TerminologyUtility.getSubset(searchService, title, publisher, version);
-        if (s != null) {
-          return s;
-        }
-        Thread.sleep(150);
-      } catch (final Exception e) {
-        Thread.sleep(150);
-      }
-    }
-    return null;
-  }
-
-  /**
-   * Retry helper for mapset lookup.
-   *
-   * @param title the title
-   * @param publisher the publisher
-   * @param version the version
-   * @return the mapset with retry
-   * @throws Exception the exception
-   */
-  private Mapset getMapsetWithRetry(final String title, final String publisher,
-    final String version) throws Exception {
-    for (int i = 0; i < 5; i++) {
-      try {
-        LuceneDataAccess.clearReaderForClass(Mapset.class);
-        final Mapset m = TerminologyUtility.getMapset(searchService, title, publisher, version);
-        if (m != null) {
-          return m;
+        LuceneDataAccess.clearReaderForClass(clazz);
+        final T entity = searchService.get(id, clazz);
+        if (entity != null) {
+          return entity;
         }
         Thread.sleep(150);
       } catch (final Exception e) {

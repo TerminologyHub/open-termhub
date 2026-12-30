@@ -12,8 +12,16 @@ package com.wci.termhub.fhir.r5.test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.List;
 
+import ca.uhn.fhir.rest.param.StringParam;
+import ca.uhn.fhir.rest.server.servlet.ServletRequestDetails;
+
+import org.hl7.fhir.r5.model.Bundle;
 import org.hl7.fhir.r5.model.ConceptMap;
 import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
@@ -21,14 +29,17 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
+import org.springframework.mock.web.MockHttpServletRequest;
 
 import com.wci.termhub.algo.DefaultProgressListener;
+import com.wci.termhub.fhir.r5.ConceptMapProviderR5;
 import com.wci.termhub.model.Mapping;
 import com.wci.termhub.model.Mapset;
 import com.wci.termhub.model.ResultList;
 import com.wci.termhub.model.SearchParameters;
 import com.wci.termhub.service.EntityRepositoryService;
 import com.wci.termhub.util.ConceptMapLoaderUtil;
+import com.wci.termhub.util.TerminologyUtility;
 
 /**
  * Test class for loading FHIR R5 ConceptMap files.
@@ -41,6 +52,10 @@ public class ConceptMapLoadR5UnitTest extends AbstractFhirR5ServerTest {
   /** The search service. */
   @Autowired
   private EntityRepositoryService searchService;
+
+  /** The provider. */
+  @Autowired
+  private ConceptMapProviderR5 provider;
 
   /** List of FHIR ConceptMap files to load. */
   private static final List<String> CONCEPT_MAP_FILES =
@@ -168,6 +183,80 @@ public class ConceptMapLoadR5UnitTest extends AbstractFhirR5ServerTest {
         Mapping.class);
     assertThat(mappings.getItems()).isNotEmpty();
     assertThat(mappings.getItems().get(0).getFrom().getTerminology()).isEqualTo("SNOMEDCT_US");
+  }
+
+  /**
+   * Free-text title is kept as fhirTitle while the abbreviation is computed; colliding computed
+   * abbreviations get _2 and _3, a title search finds the map, and a same-URL reload is rejected.
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  public void testComputedAbbreviationAndFhirTitle() throws Exception {
+    final File file = new ClassPathResource(
+        "data/integration/r5/concept-maps/individual/analisis-simple-to-loinc.json",
+        ConceptMapLoadR5UnitTest.class.getClassLoader()).getFile();
+    final String title = "Mapeo de Códigos de Análisis Simple de Laboratorio a LOINC";
+    final String abbreviation = "MAPEO_DE_CODIGOS_DE_ANALISIS_SIMPLE_DE_LABORATORIO_A_LOINC";
+
+    final List<String> loadedIds = new ArrayList<>();
+    try {
+      final ConceptMap loaded = ConceptMapLoaderUtil.loadConceptMap(searchService, file,
+          ConceptMap.class, new DefaultProgressListener());
+      loadedIds.add(loaded.getIdElement().getIdPart());
+      assertThat(loaded.getTitle()).isEqualTo(title);
+      final Mapset mapset = searchService.get(loaded.getIdElement().getIdPart(), Mapset.class);
+      assertThat(mapset.getAbbreviation()).isEqualTo(abbreviation);
+      assertThat(mapset.getAttributes().get("fhirTitle")).isEqualTo(title);
+
+      final MockHttpServletRequest request = new MockHttpServletRequest();
+      final ServletRequestDetails details = new ServletRequestDetails();
+      details.setServletRequest(request);
+      final Bundle byTitle = provider.findConceptMaps(request, details, null, null, null, null,
+          null, null, null, null, null, null, null, null, new StringParam(title, true), null, null,
+          null, null);
+      assertThat(byTitle.getEntry()).extracting(e -> e.getResource().getIdElement().getIdPart())
+          .containsExactly(loaded.getIdElement().getIdPart());
+
+      final String json = Files.readString(file.toPath(), StandardCharsets.UTF_8)
+          .replace(title, "Mapeo de Codigos de Analisis Simple de Laboratorio a LOINC")
+          .replace("/analisis-simple-to-loinc\"", "/analisis-simple-to-loinc-2\"")
+          .replace("\"48132573\"", "\"48132574\"");
+      final File second = Files.createTempFile("cm-collision", ".json").toFile();
+      second.deleteOnExit();
+      Files.writeString(second.toPath(), json, StandardCharsets.UTF_8);
+      final ConceptMap loaded2 = ConceptMapLoaderUtil.loadConceptMap(searchService, second,
+          ConceptMap.class, new DefaultProgressListener());
+      loadedIds.add(loaded2.getIdElement().getIdPart());
+      assertThat(searchService.get(loaded2.getIdElement().getIdPart(), Mapset.class)
+          .getAbbreviation()).isEqualTo(abbreviation + "_2");
+
+      // Same computed abbreviation a third time: suffix _3
+      final File suffix = Files.createTempFile("cm-collision", ".json").toFile();
+      suffix.deleteOnExit();
+      Files.writeString(suffix.toPath(),
+          Files.readString(file.toPath(), StandardCharsets.UTF_8)
+              .replace("/analisis-simple-to-loinc\"", "/analisis-simple-to-loinc-3\"")
+              .replace("\"48132573\"", "\"48132576\""),
+          StandardCharsets.UTF_8);
+      final ConceptMap loaded3 = ConceptMapLoaderUtil.loadConceptMap(searchService, suffix,
+          ConceptMap.class, new DefaultProgressListener());
+      loadedIds.add(loaded3.getIdElement().getIdPart());
+      assertThat(searchService.get(loaded3.getIdElement().getIdPart(), Mapset.class)
+          .getAbbreviation()).isEqualTo(abbreviation + "_3");
+
+      final File third = Files.createTempFile("cm-collision", ".json").toFile();
+      third.deleteOnExit();
+      Files.writeString(third.toPath(), json.replace("\"48132574\"", "\"48132575\""),
+          StandardCharsets.UTF_8);
+      assertThrows(Exception.class, () -> ConceptMapLoaderUtil.loadConceptMap(searchService,
+          third, ConceptMap.class, new DefaultProgressListener()));
+    } finally {
+      // Other suites sharing this index assume only SNOMED-sourced concept maps
+      for (final String id : loadedIds) {
+        TerminologyUtility.removeMapset(searchService, id);
+      }
+    }
   }
 
 }

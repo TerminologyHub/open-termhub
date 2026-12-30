@@ -188,12 +188,10 @@ public final class CodeSystemLoaderUtil {
             HttpServletResponse.SC_BAD_REQUEST);
       }
 
-      // Prefer title abbreviation (product convention: LNC, SNOMEDCT_US, …); URL only if title empty
+      // Abbreviation computed from title (LNC, SNOMEDCT_US pass through); URL only if title empty
       final String url = jsonContent.path("url").asString();
-      String abbreviation = jsonContent.path("title").asString();
-      if (StringUtility.isEmpty(abbreviation)) {
-        abbreviation = StringUtility.deriveTitleFromUrl(url);
-      }
+      String abbreviation =
+          StringUtility.computeAbbreviation(jsonContent.path("title").asString(), url);
       final String publisher = jsonContent.path("publisher").asString();
       final String version = jsonContent.path("version").asString();
       if ("supplement".equals(jsonContent.path("content").asString(null))) {
@@ -217,15 +215,9 @@ public final class CodeSystemLoaderUtil {
                   + url + ", version: " + version + ", duplicate = " + terminology.getId(),
               IssueType.INVALID, HttpServletResponse.SC_CONFLICT);
         }
-        // Same title, different URL (e.g. lang-ende vs lang-ende-N). Re-key by URL stem.
-        abbreviation = StringUtility.deriveTitleFromUrl(url);
-        terminology = findTerminology(service, abbreviation, publisher, version);
-        if (terminology != null) {
-          throw FhirUtilityR4.exception(
-              "Can not create multiple CodeSystem resources with the same url and version. url: "
-                  + url + ", version: " + version + ", duplicate = " + terminology.getId(),
-              IssueType.INVALID, HttpServletResponse.SC_CONFLICT);
-        }
+        // Same title, different URL (e.g. lang-ende vs lang-ende-N). Pick an unused abbreviation.
+        abbreviation = StringUtility.resolveAbbreviationClash(abbreviation,
+            a -> findTerminology(service, a, publisher, version) != null);
       }
 
       // Create the terminology
@@ -561,7 +553,8 @@ public final class CodeSystemLoaderUtil {
     // Prefer title abbreviation (product convention: LNC, SNOMEDCT_US, …); URL only if title empty
     String abbreviation = abbreviationOverride;
     if (StringUtility.isEmpty(abbreviation)) {
-      abbreviation = StringUtility.deriveTitleFromUrl(terminology.getUri());
+      abbreviation =
+          StringUtility.computeAbbreviation(root.path("title").asString(), terminology.getUri());
     }
     terminology.setAbbreviation(abbreviation);
     final String contentMode = root.path("content").asString(null);

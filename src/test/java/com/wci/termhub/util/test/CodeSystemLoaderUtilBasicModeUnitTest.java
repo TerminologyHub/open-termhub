@@ -120,7 +120,7 @@ public class CodeSystemLoaderUtilBasicModeUnitTest extends AbstractServerTest {
     CodeSystemLoaderUtil.loadCodeSystem(searchService, sourceResource.getFile(), false,
         CodeSystem.class, new DefaultProgressListener());
 
-    final Concept concept = TerminologyUtility.getConcept(searchService, "Simple Test Code System",
+    final Concept concept = TerminologyUtility.getConcept(searchService, "SIMPLE_TEST_CODE_SYSTEM",
         "FHIR Project", "0.1.0", "code2");
 
     assertNotNull(concept);

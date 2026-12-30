@@ -1972,9 +1972,10 @@ public class TerminologyServiceRestImplUnitTest extends AbstractTerminologyServe
         });
     assertThat(subsetList).isNotNull();
     final Subset bodySite = subsetList.getItems().stream()
-        .filter(s -> "SNOMED CT Body Structures".equals(s.getAbbreviation())).findFirst()
+        .filter(s -> "SNOMED_CT_BODY_STRUCTURES".equals(s.getAbbreviation())).findFirst()
         .orElse(null);
-    assertNotNull(bodySite, "Expected 'SNOMED CT Body Structures' subset");
+    assertNotNull(bodySite, "Expected 'SNOMED_CT_BODY_STRUCTURES' subset");
+    assertEquals("SNOMED CT Body Structures", bodySite.getAttributes().get("fhirTitle"));
     assertEquals("FHIR Project team", bodySite.getPublisher());
     assertEquals("4.0.1", bodySite.getVersion());
   }
@@ -1996,9 +1997,9 @@ public class TerminologyServiceRestImplUnitTest extends AbstractTerminologyServe
           // n/a
         });
     final Subset ipsRel = subsetList.getItems().stream()
-        .filter(s -> "IPS Personal Relationship".equals(s.getAbbreviation())).findFirst()
+        .filter(s -> "IPS_PERSONAL_RELATIONSHIP".equals(s.getAbbreviation())).findFirst()
         .orElse(null);
-    assertNotNull(ipsRel, "Expected 'IPS Personal Relationship' subset");
+    assertNotNull(ipsRel, "Expected 'IPS_PERSONAL_RELATIONSHIP' subset");
     assertEquals("HL7 International", ipsRel.getPublisher());
     assertEquals("0.1.0", ipsRel.getVersion());
 

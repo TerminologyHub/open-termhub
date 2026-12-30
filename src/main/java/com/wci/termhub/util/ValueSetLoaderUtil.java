@@ -216,11 +216,9 @@ public final class ValueSetLoaderUtil {
             HttpServletResponse.SC_BAD_REQUEST);
       }
 
-      // Prefer title abbreviation; URL only if title empty (product convention for subset queries)
-      String abbreviation = valueSet.getTitle();
-      if (StringUtility.isEmpty(abbreviation)) {
-        abbreviation = StringUtility.deriveTitleFromUrl(valueSet.getUrl());
-      }
+      // Abbreviation computed from title; URL only if title empty (product convention for subset queries)
+      String abbreviation =
+          StringUtility.computeAbbreviation(valueSet.getTitle(), valueSet.getUrl());
       final String publisherRaw = valueSet.getPublisher();
       injectVersionFromCodeSystemR4(service, valueSet, publisherRaw);
       // Ecosystem fixtures often omit publisher/version; synthesize Subset keys only
@@ -236,7 +234,9 @@ public final class ValueSetLoaderUtil {
       checkUrlVersionAvailable(service, valueSet.getUrl(), version, null);
       Subset subset = findSubset(service, abbreviation, publisher, version);
       if (subset != null) {
-        abbreviation = StringUtility.deriveTitleFromUrl(valueSet.getUrl());
+        // Same title, different URL. Pick an unused abbreviation.
+        abbreviation = StringUtility.resolveAbbreviationClash(abbreviation,
+            a -> findSubset(service, a, publisher, version) != null);
       }
 
       subset = new Subset();
@@ -560,11 +560,9 @@ public final class ValueSetLoaderUtil {
             HttpServletResponse.SC_BAD_REQUEST);
       }
 
-      // Prefer title abbreviation; URL only if title empty (product convention for subset queries)
-      String abbreviation = valueSet.getTitle();
-      if (StringUtility.isEmpty(abbreviation)) {
-        abbreviation = StringUtility.deriveTitleFromUrl(valueSet.getUrl());
-      }
+      // Abbreviation computed from title; URL only if title empty (product convention for subset queries)
+      String abbreviation =
+          StringUtility.computeAbbreviation(valueSet.getTitle(), valueSet.getUrl());
       final String publisherRaw = valueSet.getPublisher();
       injectVersionFromCodeSystemR5(service, valueSet, publisherRaw);
       // Ecosystem fixtures often omit publisher/version; synthesize Subset keys only
@@ -580,7 +578,9 @@ public final class ValueSetLoaderUtil {
       checkUrlVersionAvailable(service, valueSet.getUrl(), version, null);
       Subset subset = findSubset(service, abbreviation, publisher, version);
       if (subset != null) {
-        abbreviation = StringUtility.deriveTitleFromUrl(valueSet.getUrl());
+        // Same title, different URL. Pick an unused abbreviation.
+        abbreviation = StringUtility.resolveAbbreviationClash(abbreviation,
+            a -> findSubset(service, a, publisher, version) != null);
       }
 
       subset = new Subset();

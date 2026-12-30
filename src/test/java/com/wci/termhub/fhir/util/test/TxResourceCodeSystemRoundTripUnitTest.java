@@ -88,7 +88,7 @@ public class TxResourceCodeSystemRoundTripUnitTest extends AbstractServerTest {
       Files.deleteIfExists(file.toPath());
     }
 
-    final Concept concept = TerminologyUtility.getConcept(searchService, "Simple Test Code System",
+    final Concept concept = TerminologyUtility.getConcept(searchService, "SIMPLE_TEST_CODE_SYSTEM",
         "FHIR Project", "0.1.0", "code2");
     assertNotNull(concept);
     assertEquals("retired", concept.getAttributes().get("status"));

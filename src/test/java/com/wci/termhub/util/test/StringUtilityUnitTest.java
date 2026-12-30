@@ -17,6 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -71,6 +72,56 @@ public class StringUtilityUnitTest {
     assertEquals("SEGMENT", StringUtility.deriveTitleFromUrl("http://example.com/segment/"));
     assertTrue(StringUtility.isEmpty(StringUtility.deriveTitleFromUrl(null)));
     assertTrue(StringUtility.isEmpty(StringUtility.deriveTitleFromUrl("")));
+  }
+
+  /**
+   * Test compute abbreviation.
+   */
+  @Test
+  public void testComputeAbbreviation() {
+    final String url = "http://example.com/fhir/my-value-set";
+    assertEquals("LOINC", StringUtility.computeAbbreviation("LOINC", url));
+    assertEquals("ICD10CM", StringUtility.computeAbbreviation("ICD10CM", url));
+    assertEquals("SNOMEDCT_US-ICD10CM", StringUtility.computeAbbreviation("SNOMEDCT_US-ICD10CM", url));
+    assertEquals("LOINC-IEEE-11073", StringUtility.computeAbbreviation(" LOINC-IEEE-11073 ", url));
+    assertEquals("SNOMED_CT_BODY_STRUCTURES",
+        StringUtility.computeAbbreviation("SNOMED CT Body Structures", url));
+    assertEquals("SNOMED_INTERNATIONAL_GLOBAL_PATIENT_SET_GPS",
+        StringUtility.computeAbbreviation("SNOMED International Global Patient Set (GPS)", url));
+    assertEquals("A_B", StringUtility.computeAbbreviation("a  __ ,b", url));
+    assertEquals("CPT-HCPCS-MAPPING", StringUtility.computeAbbreviation("CPT-HCPCS-Mapping", url));
+    assertEquals("SNOMED_CT_TO_ICD-10-CM_MAPPINGS",
+        StringUtility.computeAbbreviation("SNOMED CT to ICD-10-CM mappings", url));
+    assertEquals("FOO-BAR", StringUtility.computeAbbreviation("Foo - Bar", url));
+    assertEquals("X_CLINICAL_STATEMENT_OBSERVATION_MOOD",
+        StringUtility.computeAbbreviation("x_ClinicalStatementObservationMood", url));
+    assertEquals("SNODENT_DENTAL_UNIVERSAL_NUMBERING_SYSTEM_INTERNATIONAL",
+        StringUtility.computeAbbreviation("SnodentDentalUniversalNumberingSystemInternational", url));
+    assertEquals("HL7_VERSION", StringUtility.computeAbbreviation("HL7Version", url));
+    assertEquals("10_CM", StringUtility.computeAbbreviation("10Cm", url));
+    assertEquals("SNOMED_CT_TO_ICD10_CM", StringUtility.computeAbbreviation("SNOMED CT to ICD10CM", url));
+    assertEquals("MAPEO_DE_CODIGOS_DE_ANALISIS_SIMPLE_DE_LABORATORIO_A_LOINC", StringUtility
+        .computeAbbreviation("Mapeo de Códigos de Análisis Simple de Laboratorio a LOINC", url));
+    assertEquals("TEST", StringUtility.computeAbbreviation("--(Test)!--", url));
+    assertEquals("MY-VALUE-SET", StringUtility.computeAbbreviation("日本語", url));
+    assertEquals("MY-VALUE-SET", StringUtility.computeAbbreviation(null, url));
+    assertEquals("MY-VALUE-SET", StringUtility.computeAbbreviation("  ", url));
+  }
+
+  /**
+   * Test resolve abbreviation clash.
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  public void testResolveAbbreviationClash() throws Exception {
+    final Set<String> used = new HashSet<>(List.of("V2_ACTION_CODE"));
+    assertEquals("V2_OTHER", StringUtility.resolveAbbreviationClash("V2_OTHER", used::contains));
+    assertEquals("V2_ACTION_CODE_2",
+        StringUtility.resolveAbbreviationClash("V2_ACTION_CODE", used::contains));
+    used.add("V2_ACTION_CODE_2");
+    assertEquals("V2_ACTION_CODE_3",
+        StringUtility.resolveAbbreviationClash("V2_ACTION_CODE", used::contains));
   }
 
   /**
