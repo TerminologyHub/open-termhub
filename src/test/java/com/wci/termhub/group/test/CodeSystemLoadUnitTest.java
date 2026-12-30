@@ -11,6 +11,7 @@ package com.wci.termhub.group.test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
@@ -27,6 +28,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
 
 import com.wci.termhub.algo.DefaultProgressListener;
+import com.wci.termhub.fhir.util.FHIRServerResponseException;
+import com.wci.termhub.fhir.util.FhirUtility;
 import com.wci.termhub.model.Concept;
 import com.wci.termhub.model.ResultList;
 import com.wci.termhub.model.SearchParameters;
@@ -133,11 +136,29 @@ public class CodeSystemLoadUnitTest extends AbstractTerminologyTest {
       assertEquals("CLASH_TEST_2", t2.getAbbreviation());
       assertEquals("Clash Test", t1.getAttributes().get("fhirTitle"));
       assertEquals("clash test", t2.getAttributes().get("fhirTitle"));
+
+      final FHIRServerResponseException e = assertThrows(FHIRServerResponseException.class,
+          () -> CodeSystemLoaderUtil.loadCodeSystem(searchService,
+              writeCodeSystem("op1866-clash-2", "http://example.org/op1866/clash-2", "clash test"),
+              false, CodeSystem.class, new DefaultProgressListener()));
+      assertEquals(409, e.getStatusCode());
     } finally {
       for (final String id : loadedIds) {
         TerminologyUtility.removeTerminology(searchService, id);
       }
     }
+  }
+
+  /**
+   * lookupTerminologies returns every loaded terminology, matching findAll.
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  public void testLookupTerminologiesReturnsAll() throws Exception {
+    FhirUtility.clearCaches();
+    assertEquals(searchService.findAll("*:*", null, Terminology.class).size(),
+        FhirUtility.lookupTerminologies(searchService).size());
   }
 
   /**

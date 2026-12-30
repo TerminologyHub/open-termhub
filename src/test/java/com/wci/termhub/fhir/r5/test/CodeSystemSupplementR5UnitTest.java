@@ -10,6 +10,7 @@
 package com.wci.termhub.fhir.r5.test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -106,18 +107,30 @@ public class CodeSystemSupplementR5UnitTest extends AbstractFhirR5ServerTest {
   }
 
   /**
-   * $lookup on the base code returns the supplement designation and property without
-   * useSupplement.
+   * $lookup C50-C50 on ICD-10-CM, optionally with useSupplement.
    *
+   * @param useSupplement the useSupplement canonical, or null
+   * @return the lookup parameters
    * @throws Exception the exception
    */
-  @Test
-  public void testLookupIncludesSupplement() throws Exception {
-    final String endpoint = "http://localhost:" + port
-        + "/fhir/r5/CodeSystem/$lookup?system=http://hl7.org/fhir/sid/icd-10-cm&code=C50-C50";
-    final Parameters result =
-        PARSER.parseResource(Parameters.class, restTemplate.getForObject(endpoint, String.class));
+  private Parameters lookupC50(final String useSupplement) throws Exception {
+    final StringBuilder endpoint = new StringBuilder("http://localhost:").append(port)
+        .append("/fhir/r5/CodeSystem/$lookup?system=http://hl7.org/fhir/sid/icd-10-cm&code=C50-C50");
+    if (useSupplement != null) {
+      endpoint.append("&useSupplement=").append(useSupplement);
+    }
+    return PARSER.parseResource(Parameters.class,
+        restTemplate.getForObject(endpoint.toString(), String.class));
+  }
 
+  /**
+   * Whether the lookup result includes the sandbox supplement designation, property, and
+   * used-supplement.
+   *
+   * @param result the lookup result
+   * @return true when all three are present
+   */
+  private static boolean hasSupplementContent(final Parameters result) {
     boolean designation = false;
     boolean property = false;
     boolean usedSupplement = false;
@@ -146,9 +159,65 @@ public class CodeSystemSupplementR5UnitTest extends AbstractFhirR5ServerTest {
         usedSupplement = (SUPPLEMENT_URL + "|2026").equals(p.getValue().primitiveValue());
       }
     }
-    assertTrue(designation, "Missing supplement designation: " + PARSER.encodeResourceToString(result));
-    assertTrue(property, "Missing supplement property: " + PARSER.encodeResourceToString(result));
-    assertTrue(usedSupplement, "Missing used-supplement: " + PARSER.encodeResourceToString(result));
+    return designation && property && usedSupplement;
+  }
+
+  /**
+   * Whether any sandbox supplement designation, RVU property, or used-supplement is present.
+   *
+   * @param result the lookup result
+   * @return true when any supplement marker is present
+   */
+  private static boolean hasAnySupplementMarker(final Parameters result) {
+    for (final ParametersParameterComponent p : result.getParameter()) {
+      if ("designation".equals(p.getName())) {
+        for (final ParametersParameterComponent part : p.getPart()) {
+          if ("value".equals(part.getName())
+              && "Supplement test designation".equals(part.getValue().primitiveValue())) {
+            return true;
+          }
+        }
+      } else if ("property".equals(p.getName())) {
+        String code = null;
+        for (final ParametersParameterComponent part : p.getPart()) {
+          if ("code".equals(part.getName())) {
+            code = part.getValue().primitiveValue();
+          }
+        }
+        if ("RVU".equals(code)) {
+          return true;
+        }
+      } else if ("used-supplement".equals(p.getName())
+          && (SUPPLEMENT_URL + "|2026").equals(p.getValue().primitiveValue())) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * $lookup on the base code omits a local supplement unless useSupplement is given.
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  public void testLookupOmitsLocalSupplementWithoutUseSupplement() throws Exception {
+    final Parameters result = lookupC50(null);
+    assertFalse(hasAnySupplementMarker(result),
+        "Local supplement applied without useSupplement: " + PARSER.encodeResourceToString(result));
+  }
+
+  /**
+   * $lookup on the base code returns the supplement designation and property when
+   * useSupplement names it.
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  public void testLookupIncludesSupplement() throws Exception {
+    final Parameters result = lookupC50(SUPPLEMENT_URL + "|2026");
+    assertTrue(hasSupplementContent(result),
+        "Missing supplement content: " + PARSER.encodeResourceToString(result));
   }
 
   /**
@@ -223,6 +292,30 @@ public class CodeSystemSupplementR5UnitTest extends AbstractFhirR5ServerTest {
     } finally {
       Files.deleteIfExists(base1.toPath());
       Files.deleteIfExists(base2.toPath());
+      Files.deleteIfExists(file.toPath());
+      removeByUri(TEMP_SUPPLEMENT_URL);
+      removeByUri(TEMP_BASE_URL);
+    }
+  }
+
+  /**
+   * A supplement whose pinned base version is absent still loads when another version of
+   * the URL is loaded.
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  public void testPinnedMissingVersionLoads() throws Exception {
+    final File base = writeBase("1");
+    final File file = writeSupplement(TEMP_BASE_URL + "|0.9.0");
+    try {
+      CodeSystemLoaderUtil.loadCodeSystem(searchService, base, false, CodeSystem.class,
+          new DefaultProgressListener());
+      final CodeSystem loaded = CodeSystemLoaderUtil.loadCodeSystem(searchService, file, false,
+          CodeSystem.class, new DefaultProgressListener());
+      assertEquals(TEMP_SUPPLEMENT_URL, loaded.getUrl());
+    } finally {
+      Files.deleteIfExists(base.toPath());
       Files.deleteIfExists(file.toPath());
       removeByUri(TEMP_SUPPLEMENT_URL);
       removeByUri(TEMP_BASE_URL);
