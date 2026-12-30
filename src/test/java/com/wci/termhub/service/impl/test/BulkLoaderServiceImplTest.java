@@ -22,6 +22,8 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import org.apache.commons.io.FileUtils;
 import org.hl7.fhir.r5.model.CodeSystem;
@@ -211,18 +213,31 @@ class BulkLoaderServiceImplTest extends AbstractServerTest {
     final Map<String, List<String>> processResultMap = new ConcurrentHashMap<>();
     final Map<String, Long> processProgressMap = new ConcurrentHashMap<>();
     final Map<String, Exception> processExceptionMap = new ConcurrentHashMap<>();
-    final ProgressListener mockListener = Mockito.mock(ProgressListener.class);
+    final CountDownLatch loadStarted = new CountDownLatch(1);
+    final CountDownLatch allowLoadToFinish = new CountDownLatch(1);
+    // Hold the async load after it starts so the sync call overlaps the write lock.
+    final ProgressListener listener = event -> {
+      loadStarted.countDown();
+      try {
+        allowLoadToFinish.await(10, TimeUnit.SECONDS);
+      } catch (final InterruptedException e) {
+        Thread.currentThread().interrupt();
+      }
+    };
     // Start the async load
-    bulkLoaderService.startAsyncCodeSystemLoad(processId, tempTestFile1, mockListener,
-        processResultMap, processProgressMap, processExceptionMap);
-    // Wait a brief moment to ensure the async load has started
-    Thread.sleep(100);
+    bulkLoaderService.startAsyncCodeSystemLoad(processId, tempTestFile1, listener, processResultMap,
+        processProgressMap, processExceptionMap);
     // 2. Act
     Exception syncLoadException = null;
     try {
-      bulkLoaderService.doCodeSystemLoad(tempTestFile2);
-    } catch (final FHIRServerResponseException e) {
-      syncLoadException = e;
+      assertTrue(loadStarted.await(10, TimeUnit.SECONDS));
+      try {
+        bulkLoaderService.doCodeSystemLoad(tempTestFile2);
+      } catch (final FHIRServerResponseException e) {
+        syncLoadException = e;
+      }
+    } finally {
+      allowLoadToFinish.countDown();
     }
     // 3. Assert
     // Verify the async load eventually completes

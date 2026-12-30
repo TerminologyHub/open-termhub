@@ -22,6 +22,7 @@ import com.wci.termhub.fhir.r5.FHIRTerminologyCapabilitiesR5;
 import com.wci.termhub.fhir.r5.SystemTransactionProviderR5;
 import com.wci.termhub.fhir.r5.QuestionnaireProviderR5;
 import com.wci.termhub.fhir.r5.ValueSetProviderR5;
+import com.wci.termhub.fhir.util.MalformedQueryEncodingInterceptor;
 import com.wci.termhub.fhir.util.UnknownQueryParameter;
 
 import ca.uhn.fhir.context.FhirContext;
@@ -88,6 +89,7 @@ public class HapiR5RestfulServlet extends RestfulServer {
 
     // Register interceptors
     registerInterceptor(new TermhubOpenApiInterceptorR5());
+    registerInterceptor(new MalformedQueryEncodingInterceptor());
     registerInterceptor(applicationContext.getBean(TxResourceInterceptorR5.class));
 
     final ResponseHighlighterInterceptor responseHighlighterInterceptor =

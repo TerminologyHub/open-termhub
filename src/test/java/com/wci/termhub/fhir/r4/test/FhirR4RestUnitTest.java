@@ -16,6 +16,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -1939,6 +1942,52 @@ public class FhirR4RestUnitTest extends AbstractFhirR4ServerTest {
   }
 
   /**
+   * Test CodeSystem $lookup with a raw un-encoded {@code %} in {@code code} returns 400 instead of
+   * 500. See OP-3143: HAPI URL-decodes the query string and {@code URLDecoder} throws
+   * {@code IllegalArgumentException} before the lookup handler runs.
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  @Order(FIND)
+  public void testCodeSystemLookupUnencodedPercentReturnsBadRequest() throws Exception {
+    final String endpoint =
+        LOCALHOST + port + "/fhir/r4/CodeSystem/$lookup?system=http://loinc.org&code=MON%_BLD";
+    LOGGER.info("Testing endpoint: {}", endpoint);
+
+    final String[] raw = getRaw(endpoint);
+    LOGGER.info("Response status: {}", raw[0]);
+    LOGGER.info("Response body: {}", raw[1]);
+
+    assertEquals("400", raw[0], "Unencoded % in code should return 400, not 500");
+    assertNotNull(raw[1], "Response should not be null");
+    assertTrue(raw[1].contains("OperationOutcome"), "Response should contain OperationOutcome");
+    assertTrue(raw[1].contains("issue"), "Response should contain issue");
+  }
+
+  /**
+   * Test CodeSystem $lookup with a correctly encoded percent ({@code %25}) is not treated as a
+   * malformed query string. The lab mnemonic is not a LOINC code, so a successful parse is 404.
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  @Order(FIND)
+  public void testCodeSystemLookupEncodedPercentIsNotMalformed() throws Exception {
+    final String endpoint =
+        LOCALHOST + port + "/fhir/r4/CodeSystem/$lookup?system=http://loinc.org&code=MON%25_BLD";
+    LOGGER.info("Testing endpoint: {}", endpoint);
+
+    final String[] raw = getRaw(endpoint);
+    LOGGER.info("Response status: {}", raw[0]);
+    LOGGER.info("Response body: {}", raw[1]);
+
+    assertEquals("404", raw[0], "Encoded %25 should parse and miss the unknown code");
+    assertNotNull(raw[1], "Response should not be null");
+    assertTrue(raw[1].contains("OperationOutcome"), "Response should contain OperationOutcome");
+  }
+
+  /**
    * Test CodeSystem $lookup with invalid code returns 404.
    *
    * @throws Exception the exception
@@ -2810,6 +2859,29 @@ public class FhirR4RestUnitTest extends AbstractFhirR4ServerTest {
       assertTrue(response.getStatusCode().is4xxClientError(), "Endpoint " + endpoint
           + " should return 4xx, not 5xx. Status: " + response.getStatusCode());
     }
+  }
+
+  /**
+   * GET a raw URL without client-side encoding of {@code %}. {@link java.net.URI#create} and
+   * {@code TestRestTemplate} reject or rewrite an un-encoded percent, which would miss OP-3143.
+   *
+   * @param endpoint the endpoint
+   * @return status code and body
+   * @throws Exception the exception
+   */
+  private static String[] getRaw(final String endpoint) throws Exception {
+    @SuppressWarnings("deprecation")
+    final HttpURLConnection conn = (HttpURLConnection) new URL(endpoint).openConnection();
+    conn.setRequestProperty("Accept", "application/fhir+json");
+    conn.setInstanceFollowRedirects(false);
+    final int status = conn.getResponseCode();
+    final InputStream stream = status >= 400 ? conn.getErrorStream() : conn.getInputStream();
+    final String body =
+        stream == null ? "" : new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+    conn.disconnect();
+    return new String[] {
+        String.valueOf(status), body
+    };
   }
 
   /**
